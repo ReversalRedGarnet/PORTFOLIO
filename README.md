@@ -45,10 +45,31 @@ All content is in `assets/data/data.js`.
 
 - **Change a project, service or list entry:** edit its entry.
 - **Add a project:** copy an entry in `projects`, give it a new unique `id`, then add that id to the `featured` list of each lens that should lead with it. Projects not listed in a lens still appear under "More of my work".
-- **Add pictures to a project:** put the files in `assets/img/` and list them under `images`, for example `images: [{ src: "assets/img/poster.png", alt: "Describe the picture" }]`.
+- **Add pictures to a project:** see "Pictures" below.
+- **Add a "How I built it" write-up:** give the project a `story` list of short paragraphs, for example `story: ["First paragraph.", "Second paragraph."]`. The card shows it under a "How I built it" toggle, below the summary and above the "Built with" tags. Leave `story` out and the toggle does not appear. It opens with a click, or with Enter or Space from the keyboard, and always prints open.
 - **Change what a view shows:** edit that lens: `focus`, `cta`, `mailSubject`, `featured` (project order), `services` (service order) and `sections` (section order).
 - **Rename the Rotaract club:** change `ROTARACT_CLUB_NAME` at the top of `data.js`.
 - **Move a repository to another GitHub account:** change its URL in `data.js` and nothing else.
+
+## Pictures
+
+1. Put the original pictures in `_incoming/` at the top of the repository. Name each file the way you want it on the site, for example `rotaract-polio-poster.png`. This folder is in `.gitignore`, so the originals are never committed.
+2. Run `powershell -ExecutionPolicy Bypass -File tools/resize-images.ps1`. For each picture it writes two JPEGs (80% quality) to `assets/img/`: one at most 1600px wide, and an 800px-wide thumbnail ending in `-thumb.jpg`. It skips files that already exist, leaves the originals alone, and warns if a picture is over 250 KB or a thumbnail is over 100 KB.
+3. The script ends by printing one line per picture. Paste those lines into the project's `images` list in `data.js` and write the `alt` text: what the picture shows, in a sentence.
+
+```js
+images: [
+  { src: "assets/img/rotaract-polio-poster.jpg", thumb: "assets/img/rotaract-polio-poster-thumb.jpg", width: 800, height: 1125, alt: "Describe the picture" }
+]
+```
+
+One picture fills the card width. Two to four pictures sit two to a row (four make a 2 by 2 grid). Each links to the full-size picture. `width` and `height` are the thumbnail's size; they reserve the space so the page does not jump while pictures load.
+
+To show one picture and keep a second one a click away, give the project a `more` entry with the second picture's full-size file. The card then shows a small "More screenshots" link under the picture that opens it:
+
+```js
+more: { src: "assets/img/sipastpapers-browse.jpg", alt: "Describe the picture" }
+```
 
 ## Adding a new view
 
@@ -91,3 +112,5 @@ The new view appears in the footer list, and in the terminal's `views` command, 
 Upload everything to the repository root, then in the repository settings go to Pages and publish from the main branch. All paths are relative, so it also works from a project address such as `username.github.io/portfolio/`.
 
 Fonts (Bricolage Grotesque, Inter and JetBrains Mono) are included in `assets/fonts/` under the SIL Open Font License, so the site makes no outside requests. See `assets/fonts/LICENSE-NOTE.md`.
+
+The two fonts used at the top of the page (Bricolage Grotesque bold and Inter regular) are preloaded by two `<link rel="preload">` lines in the `<head>` of all five `index.html` files, so they arrive before the page is drawn. Until they arrive, a stand-in (Arial, scaled to the same size) is shown; its sizes are the "Fallback" `@font-face` rules near the top of `style.css`. If you change a font, update the preload lines in all five files and measure the stand-in sizes again, or the page will jump as the font loads.

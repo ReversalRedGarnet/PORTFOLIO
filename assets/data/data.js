@@ -229,10 +229,17 @@ window.PORTFOLIO = {
   ],
 
   /* ---------- PROJECTS ----------
-     Fields: id, name, status, summary, builtWith[], links[{label,url}], images[{src,alt}] (optional)
-     To add pictures: put files in assets/img/ and list them under images,
-     for example images: [{ src: "assets/img/poster.png", alt: "Describe the picture" }]
-     (paths are written from the site root; the script fixes them for the lens folders).
+     Fields: id, name, status, summary, builtWith[], links[{label,url}]
+     Optional:
+       images[]  pictures shown in the card. Each one:
+                 { src: full-size picture, thumb: small version for the card,
+                   width and height of the thumb, alt: what the picture shows }
+                 Make the files with tools/resize-images.ps1 (see README); it prints these lines.
+                 Paths are written from the site root; the script fixes them for the lens folders.
+                 One picture fills the card width; two to four sit two to a row.
+       more      one extra full-size picture, reached by a "More screenshots" link under the
+                 card's picture: { src: full-size picture, alt: what it shows }
+       story[]   short paragraphs, shown in the card under a "How I built it" toggle.
   */
   projects: [
     {
@@ -240,6 +247,16 @@ window.PORTFOLIO = {
       name: "SIPastPapers",
       status: "Live",
       summary: "An independent, student-run archive of 290+ verified Solomon Islands national exam papers across three exam levels. I designed the database, the ingestion workflow and the public site, and verify papers with teachers and education officers. Not affiliated with the Ministry or any government body.",
+      images: [
+        { src: "assets/img/sipastpapers-home.jpg", thumb: "assets/img/sipastpapers-home-thumb.jpg", width: 800, height: 500, alt: "The SI National Exam Archive (SIPastPapers) homepage, with a notice that it holds past papers only and is not affiliated with the Government of Solomon Islands, a search form, links to browse by exam level, and a list of recently added papers." }
+      ],
+      more: { src: "assets/img/sipastpapers-browse.jpg", alt: "The Form 5 / Year 11 page for 2024 in the SI National Exam Archive, listing nine subjects with their paper counts and a button to download all 19 papers." },
+      story: [
+        "Past national exam papers in Solomon Islands were scattered across schools, teachers and photocopies, and students who had none had no fair way to practise.",
+        "I built an archive where anyone can browse and download them for free. Papers are verified with teachers and education officers before they go up, and each paper's source is recorded.",
+        "I designed the database, the ingestion workflow and the public site. Papers are added with a command-line tool on my own machine, so there is no admin login on the live site to attack. The PDFs are stored on Cloudflare R2 and the data in PostgreSQL.",
+        "The site is independent and clearly says it is not a government site. Students are using it during exam season."
+      ],
       builtWith: ["Next.js", "TypeScript", "PostgreSQL", "Cloudflare R2", "Vercel"],
       links: [
         { label: "Visit the site", url: "https://sipastexams.com" },
@@ -251,6 +268,16 @@ window.PORTFOLIO = {
       name: "Ripple",
       status: "2nd place, Pacific Youth (Interactive), Pacific Dataviz Challenge 2026",
       summary: "An interactive data story comparing six cyclones (2015 to 2024) across Solomon Islands, Vanuatu, Fiji and Tonga, tracing recovery through Pacific Data Hub indicators such as people affected, crops, power and tourism. The Challenge is run by the Pacific Community (SPC).",
+      images: [
+        { src: "assets/img/ripple-cyclone-pam-map.jpg", thumb: "assets/img/ripple-cyclone-pam-map-thumb.jpg", width: 800, height: 500, alt: "Ripple's 'Follow Cyclone Pam' step: a map of Solomon Islands and Vanuatu marking where Pam passed on 12 March 2015, beside a slider to move the storm and a note on its impact in Solomon Islands." }
+      ],
+      more: { src: "assets/img/ripple-opening.jpg", alt: "Ripple's opening screen: a short poem in italics, beginning 'As an Islander, you grew up beneath the sun', over a faint map of the Pacific." },
+      story: [
+        "Ripple compares six tropical cyclones from 2015 to 2024 across Solomon Islands, Vanuatu, Fiji and Tonga, following what happened to people, crops, power and tourism after each storm.",
+        "I cleaned the Pacific Data Hub figures with a Python pipeline and built the story in React and D3. Where a figure was never reported, the site says so instead of estimating it.",
+        "The idea behind it, from my acceptance speech: climate change does not create inequality, but rather it repeats it.",
+        "It placed 2nd in the Pacific Youth interactive category of the 2026 Pacific Dataviz Challenge. I later presented it at the Pacific Information Systems Workshop in Apia, Samoa, in November 2026."
+      ],
       builtWith: ["React", "D3", "Python"],
       links: [
         { label: "Open Ripple", url: "https://aziel-orihao-ripple.vercel.app" },

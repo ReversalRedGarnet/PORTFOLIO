@@ -261,18 +261,71 @@
     return { el: el, inner: inner };
   }
 
+  // A small chevron for the "How I built it" toggle (points right when closed, down when open).
+  function chevron() {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("class", "chevron");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    var line = document.createElementNS(ns, "path");
+    line.setAttribute("d", "M6 3.5 10.5 8 6 12.5");
+    line.setAttribute("fill", "none");
+    line.setAttribute("stroke", "currentColor");
+    line.setAttribute("stroke-width", "2");
+    line.setAttribute("stroke-linecap", "round");
+    line.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(line);
+    return svg;
+  }
+
   function projectCard(p) {
     var card = h("li", { class: "card" });
     card.appendChild(h("h3", { text: p.name }));
     if (p.status) card.appendChild(h("p", { class: "status", text: p.status }));
-    card.appendChild(h("p", { class: "summary", text: p.summary }));
 
+    // pictures: small versions in the card, each linking to the full-size picture
     if (p.images && p.images.length) {
-      var imgs = h("div", { class: "card-images" });
+      var imgs = h("div", { class: "card-images" + (p.images.length === 1 ? " single" : "") });
       p.images.forEach(function (im) {
-        imgs.appendChild(h("img", { src: root + im.src, alt: im.alt || "", loading: "lazy" }));
+        var img = h("img", {
+          src: root + (im.thumb || im.src), alt: im.alt || "",
+          loading: "lazy", decoding: "async"
+        });
+        // width and height reserve the space, so the page does not jump while pictures load
+        if (im.width && im.height) { img.setAttribute("width", im.width); img.setAttribute("height", im.height); }
+        imgs.appendChild(
+          h("a", { class: "card-image", href: root + im.src }, img, h("span", { class: "visually-hidden", text: " (full size)" }))
+        );
       });
       card.appendChild(imgs);
+    }
+
+    // one extra full-size picture, linked by text under the card's picture
+    if (p.more && p.more.src) {
+      card.appendChild(
+        h("p", { class: "card-more" },
+          h("a", { href: root + p.more.src },
+            "More screenshots",
+            p.more.alt ? h("span", { class: "visually-hidden", text: ": " + p.more.alt }) : null
+          )
+        )
+      );
+    }
+
+    card.appendChild(h("p", { class: "summary", text: p.summary }));
+
+    // "How I built it": a native <details>, so it works with keyboard and screen readers as is
+    if (p.story && p.story.length) {
+      var storyBody = h("div", { class: "story-body" });
+      p.story.forEach(function (para) { storyBody.appendChild(h("p", { text: para })); });
+      card.appendChild(
+        h("details", { class: "story" },
+          h("summary", null, chevron(), h("span", { text: "How I built it" })),
+          storyBody
+        )
+      );
     }
 
     if (p.builtWith && p.builtWith.length) {
@@ -516,6 +569,20 @@
       html.classList.remove("js-reveal");
     }
   }
+
+  // Printing: open every "How I built it" so the stories are on paper, then put them back.
+  var openedForPrint = [];
+  window.addEventListener("beforeprint", function () {
+    openedForPrint = [].filter.call(document.querySelectorAll("details.story"), function (d) {
+      if (d.open) return false;
+      d.open = true;
+      return true;
+    });
+  });
+  window.addEventListener("afterprint", function () {
+    openedForPrint.forEach(function (d) { d.open = false; });
+    openedForPrint = [];
+  });
 
   /* ============ 7. hidden terminal ============
      Opens with ~ or ` (not while typing in a field), or the "psst" button.

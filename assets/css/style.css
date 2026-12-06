@@ -35,6 +35,38 @@
   src: url("../fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
 }
 
+/* Stand-in fonts, shown for the moment before the real fonts arrive.
+   Arial, scaled so it takes up the same space as the real font, so the page does not jump
+   when the real font replaces it. The numbers were measured against the site's own text;
+   if you change a font, measure them again. */
+@font-face {
+  font-family: "Bricolage Fallback";
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 101.55%;
+  ascent-override: 91.58%;
+  descent-override: 26.59%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 106.52%;
+  ascent-override: 90.97%;
+  descent-override: 22.63%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  font-weight: 600;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 100.84%;
+  ascent-override: 96.09%;
+  descent-override: 23.90%;
+  line-gap-override: 0%;
+}
+
 /* ---------- Colour tokens ----------
    Every text/background pair below meets WCAG AA (4.5:1). See the README for the table.
 */
@@ -56,8 +88,8 @@
   /* a very faint grain, dark theme only */
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
-  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Bricolage Grotesque", "Bricolage Fallback", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Inter Fallback", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --radius: 12px;
   --header-h: 4.25rem;
@@ -324,8 +356,43 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
 }
 .card-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: auto; font-weight: 600; }
 .card-links a { display: inline-flex; align-items: center; min-height: 44px; }
-.card-images { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
-.card-images img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); }
+/* card pictures: two per row (so four make a 2 x 2 grid), one alone fills the width */
+.card-images { display: grid; gap: 0.6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card-images.single { grid-template-columns: 1fr; }
+.card-image { display: block; border-radius: var(--radius); }
+.card-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);         /* a quiet placeholder while the picture loads */
+  transition: border-color 0.2s ease;
+}
+.card-image:hover img, .card-image:focus-visible img { border-color: var(--gold); }
+/* "More screenshots": a small text link tucked under the card's picture */
+.card .card-more { margin-top: -0.6rem; font-size: 0.875rem; font-weight: 600; }
+.card-more a { display: inline-flex; align-items: center; min-height: 32px; }
+
+/* "How I built it": native <details>; the chevron turns to show open or closed */
+.story { border-top: 1px solid var(--line); }
+.story summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+.story summary::-webkit-details-marker { display: none; }
+.story summary:hover { color: var(--gold); }
+.story .chevron { width: 1rem; height: 1rem; flex: none; transition: transform 0.2s ease; }
+.story[open] .chevron { transform: rotate(90deg); }
+.card .story-body { padding-bottom: 0.5rem; max-width: 40rem; }
+.card .story-body p { margin: 0 0 0.75rem; font-size: 0.975rem; }
+.card .story-body p:last-child { margin-bottom: 0; }
 .more-heading { margin: 3.5rem 0 1.5rem; font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; }
 
 /* ---------- Experience, education, courses, advocacy, press: a plain list, dates in mono ---------- */
@@ -497,6 +564,9 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
   .site-header { position: static; }
   .js-reveal main > section:not(.hero) { opacity: 1; transform: none; }
   .theme-toggle, .hint, .views .button { display: none; }
+  /* stories print open (app.js also opens them before printing) */
+  details.story::details-content { content-visibility: visible; display: block; }
+  .story .chevron { transform: rotate(90deg); }
 }
 
 noscript .wrap { padding-block: 2rem; }
