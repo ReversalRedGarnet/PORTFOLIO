@@ -16,12 +16,12 @@ A root link such as `index.html?view=climate` also works. The separate folders e
 
 ## How a page is built
 
-1. **Hero** (always first): name, headline, intro, the view's focus line, and buttons.
+1. **Hero** (always first): headline, intro, the view's focus line (ending with a "See everything" link), and buttons. On wider screens a decorative dot field fills the right-hand side.
 2. **Sections**, in the order the view's `sections` list gives.
 3. **Contact** (always last).
 4. **Footer** with a link and a copy button for every view.
 
-**The intro is shared.** The name, headline and intro paragraph live in `person` and are the same on every view. Don't add them to a lens. A lens can only add its one-line `focus` under the intro.
+**The intro is shared.** The name, headline and intro paragraph live in `person` and are the same on every view. Don't add them to a lens. A lens can only add its one-line `focus` under the intro. The "all" lens has no focus line.
 
 ### Sections
 
@@ -60,12 +60,34 @@ All content is in `assets/data/data.js`.
    - `cta` and `mailSubject`
    - `featured`, `services` and `sections`
 2. Copy the `it/` folder to a new folder with that name. In its `index.html`, change `data-lens="it"` to the new lens name, and update the title, description and `og:` lines.
-3. Add the accent colour in `assets/css/style.css` by copying one of the `[data-lens="..."]` lines, in both the light and the dark blocks.
+3. Copy the theme script in `<head>` exactly as it is (see "Theme" below).
 
-The new view appears in the footer list on its own.
+The new view appears in the footer list, and in the terminal's `views` command, on its own. Every view uses the same gold accent; the focus line is what tells them apart.
+
+## Look and feel
+
+- **Theme.** Dark is the default; the round button in the header switches to light. The first visit follows the system setting (dark if there is none), and the choice is remembered in `localStorage`.
+- **The theme script in `<head>` is copied into all five `index.html` files** (root, `web/`, `design/`, `it/`, `climate/`). It must stay identical in all five: if you change it, change all five at once.
+- **Colours** are the tokens at the top of `assets/css/style.css`. Every text and background pair meets WCAG AA (4.5:1):
+
+  | Pair | Dark | Light |
+  |---|---|---|
+  | text on background | 14.94 | 17.46 |
+  | text on card | 13.24 | 18.88 |
+  | muted on background | 7.60 | 6.89 |
+  | muted on card | 6.73 | 7.46 |
+  | gold on background | 7.70 | 5.51 |
+  | gold on card | 6.82 | 5.96 |
+  | button text on gold | 8.79 | 5.96 |
+  | gold on status pill | 6.06 | 4.98 |
+
+  If you change a colour, check the new pair still reaches 4.5:1.
+- **Hidden terminal.** Press `~` (or the backtick key), or the "psst, press ~" line in the footer, to open a small terminal. Type `help` to see its commands. It only knows a fixed list of commands and only ever prints plain text.
+- **Dot field.** The hero's dot field is drawn by `dotField()` in `app.js` from a fixed seed, so it looks the same on every load. It is hidden on screens narrower than 48rem, where the text fills the width and there is no empty space for it.
+- **Motion.** The dot twinkle, the scroll reveal and the card lift are switched off for visitors who ask their system for reduced motion. The twinkle also pauses while the tab is hidden.
 
 ## Publishing
 
 Upload everything to the repository root, then in the repository settings go to Pages and publish from the main branch. All paths are relative, so it also works from a project address such as `username.github.io/portfolio/`.
 
-Fonts (Fredoka and Nunito) are included in `assets/fonts/` under the SIL Open Font License, so the site makes no outside requests.
+Fonts (Bricolage Grotesque, Inter and JetBrains Mono) are included in `assets/fonts/` under the SIL Open Font License, so the site makes no outside requests. See `assets/fonts/LICENSE-NOTE.md`.

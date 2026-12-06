@@ -9,10 +9,17 @@
 
   Page order: header, hero, then the sections the lens lists (lens.sections),
   then contact, then the footer.
+
+  The file is in blocks:
+    1. setup and helpers        5. footer
+    2. theme (light/dark)       6. scroll effects (sticky header, reveal)
+    3. header, hero, dot field  7. hidden terminal
+    4. sections
 */
 (function () {
   "use strict";
 
+  /* ============ 1. setup and helpers ============ */
   var data = window.PORTFOLIO;
   var app = document.getElementById("app");
   if (!app) return;
@@ -21,6 +28,7 @@
     return;
   }
 
+  var html = document.documentElement;
   var body = document.body;
   var root = body.getAttribute("data-root") || ""; // "" on the root page, "../" inside lens folders
   var lensKey = body.getAttribute("data-lens") || "all";
@@ -36,7 +44,11 @@
   if (!Object.prototype.hasOwnProperty.call(data.lenses, lensKey)) lensKey = "all";
   var lens = data.lenses[lensKey];
 
-  /* ---------- tiny helpers ---------- */
+  // Does the visitor ask for less motion? Then nothing animates.
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  // h("p", { class: "x", text: "Hello" }, child, child...) makes an element.
+  // Text always goes in with textContent, never as HTML.
   function h(tag, attrs) {
     var el = document.createElement(tag);
     if (attrs) {
@@ -68,7 +80,187 @@
     return h("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: label });
   }
 
-  /* ---------- pieces ---------- */
+  /* ============ 2. theme (light/dark) ============
+     The script in each index.html <head> has already set data-theme before the page
+     was drawn. Here we only switch it and remember the choice.
+  */
+  var THEME_KEY = "theme";
+  var themeButton = null;
+
+  function currentTheme() {
+    return html.getAttribute("data-theme") === "light" ? "light" : "dark";
+  }
+
+  function setTheme(theme, remember) {
+    html.setAttribute("data-theme", theme);
+    if (remember) {
+      try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* storage blocked: still works for this page */ }
+    }
+    if (themeButton) {
+      var label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+      themeButton.setAttribute("aria-label", label);
+      themeButton.setAttribute("title", label);
+    }
+  }
+
+  function toggleTheme() {
+    setTheme(currentTheme() === "dark" ? "light" : "dark", true);
+    return currentTheme();
+  }
+
+  // If the <head> script did not run for some reason, fall back to dark.
+  if (!html.getAttribute("data-theme")) setTheme("dark", false);
+
+  // A half-filled circle icon, drawn with SVG.
+  function themeIcon() {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    var ring = document.createElementNS(ns, "circle");
+    ring.setAttribute("cx", "12"); ring.setAttribute("cy", "12"); ring.setAttribute("r", "8.5");
+    ring.setAttribute("fill", "none"); ring.setAttribute("stroke", "currentColor"); ring.setAttribute("stroke-width", "1.75");
+    var half = document.createElementNS(ns, "path");
+    half.setAttribute("d", "M12 3.5a8.5 8.5 0 0 1 0 17z");
+    half.setAttribute("fill", "currentColor");
+    svg.appendChild(ring);
+    svg.appendChild(half);
+    return svg;
+  }
+
+  /* ============ 3. header and hero ============ */
+  var person = data.person;
+  var titles = data.sectionTitles;
+  var sections = lens.sections || [];
+  var mailto = "mailto:" + person.email + "?subject=" + encodeURIComponent(lens.mailSubject || "Hello");
+
+  var frag = document.createDocumentFragment();
+
+  frag.appendChild(h("a", { class: "skip-link", href: "#main", text: "Skip to content" }));
+
+  // header: name on the left; "Views" link and theme button on the right
+  themeButton = h("button", { class: "theme-toggle", type: "button" }, themeIcon());
+  themeButton.addEventListener("click", toggleTheme);
+  setTheme(currentTheme(), false); // sets the button's label
+
+  var header = h("header", { class: "site-header" },
+    h("div", { class: "wrap header-row" },
+      h("a", { class: "brand", href: lensHref("all"), text: person.name }),
+      h("div", { class: "header-tools" },
+        h("a", { class: "nav-link", href: "#views", text: "Views" }),
+        themeButton
+      )
+    )
+  );
+  frag.appendChild(header);
+
+  var main = h("main", { id: "main" });
+
+  // focus line (lens views only), ending with a link back to the full portfolio
+  var focusLine = null;
+  if (lensKey !== "all" && lens.focus) {
+    focusLine = h("p", { class: "focus" },
+      lens.focus + " ",
+      h("a", { href: lensHref("all"), text: "See everything" })
+    );
+  }
+
+  // hero: the same headline and intro on every view, then the focus line and buttons
+  var heroActions = h("div", { class: "hero-actions" },
+    h("a", { class: "button", href: mailto, text: lens.cta })
+  );
+  if (sections.indexOf("work") !== -1) {
+    heroActions.appendChild(h("a", { class: "button ghost", href: "#work", text: "See my work" }));
+  }
+  var dots = dotField();
+  main.appendChild(
+    h("section", { class: "hero", "aria-labelledby": "hero-title" },
+      h("div", { class: "wrap hero-grid" },
+        h("div", { class: "hero-text" },
+          h("h1", { id: "hero-title", text: person.headline }),
+          h("p", { class: "intro", text: person.intro }),
+          focusLine,
+          heroActions
+        ),
+        dots
+      )
+    )
+  );
+
+  /* Dot field: a loose arc of small grey dots with a few gold ones, like a data plot.
+     Purely decorative (aria-hidden). A fixed seed means it looks the same on every load.
+     A few dots twinkle (CSS, opacity only); CSS turns that off for reduced motion.
+  */
+  function dotField() {
+    var seed = 20261206;
+    function rand() { // small seeded random number generator (mulberry32)
+      seed = (seed + 0x6D2B79F5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function bell() { return (rand() + rand() + rand()) / 1.5 - 1; } // -1 to 1, mostly near 0
+
+    var ns = "http://www.w3.org/2000/svg";
+    function el(tag, attrs) {
+      var node = document.createElementNS(ns, tag);
+      Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+      return node;
+    }
+    var svg = el("svg", { class: "dot-field", viewBox: "0 0 800 800", "aria-hidden": "true", focusable: "false" });
+    var faint = el("g", { class: "grey", "fill-opacity": "0.45" });
+    var grey = el("g", { class: "grey", "fill-opacity": "0.9" });
+    var gold = el("g", { class: "gold" });
+    svg.appendChild(faint);
+    svg.appendChild(grey);
+    svg.appendChild(gold);
+
+    function dot(group, x, y, r, twinkleChance) {
+      var attrs = { cx: Math.round(x), cy: Math.round(y), r: r.toFixed(1) };
+      if (rand() < twinkleChance) attrs["class"] = "t" + (1 + Math.floor(rand() * 4));
+      group.appendChild(el("circle", attrs));
+    }
+
+    // the arc: about 290 degrees of a circle, dots scattered either side of the line
+    for (var i = 0; i < 150; i++) {
+      var angle = (200 + rand() * 290) * Math.PI / 180;
+      var spread = bell();
+      var radius = 300 + spread * 70;
+      var size = (4.2 + rand() * 5.8) * (1 - 0.4 * Math.abs(spread));
+      var x = 400 + radius * Math.cos(angle);
+      var y = 400 + radius * Math.sin(angle);
+      if (rand() < 0.08) dot(gold, x, y, size + 2, 0.5);
+      else dot(grey, x, y, size, 0.12);
+    }
+    // a light sprinkle inside the arc
+    for (var j = 0; j < 30; j++) {
+      var a = rand() * Math.PI * 2;
+      var d = Math.sqrt(rand()) * 230;
+      dot(faint, 400 + d * Math.cos(a), 400 + d * Math.sin(a), 3 + rand() * 3, 0.1);
+    }
+
+    // pause the twinkle while the tab is hidden
+    document.addEventListener("visibilitychange", function () {
+      svg.classList.toggle("is-paused", document.hidden);
+    });
+    return svg;
+  }
+
+  /* ============ 4. sections ============
+     Each function below builds one section. The lens's "sections" list decides
+     which of them are used, and in what order.
+  */
+
+  // A section with an id, a heading and whatever goes inside it.
+  function section(id, title, extraClass) {
+    var heading = h("h2", { id: id + "-title", text: title });
+    var inner = h("div", { class: "wrap" }, heading);
+    var el = h("section", { id: id, "aria-labelledby": id + "-title" }, inner);
+    if (extraClass) el.className = extraClass;
+    return { el: el, inner: inner };
+  }
+
   function projectCard(p) {
     var card = h("li", { class: "card" });
     card.appendChild(h("h3", { text: p.name }));
@@ -106,101 +298,18 @@
     return grid;
   }
 
-  function copyText(text, statusEl, label) {
-    function done(ok) {
-      statusEl.textContent = ok ? "Copied the link to the " + label + " view." : "Could not copy. Select the link and copy it by hand.";
-    }
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-      return;
-    }
-    var ta = h("textarea", { "aria-hidden": "true" });
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    var ok = false;
-    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    done(ok);
-  }
-
-  /* ---------- page ---------- */
-  var person = data.person;
-  var titles = data.sectionTitles;
-  var sections = lens.sections || [];
-  var mailto = "mailto:" + person.email + "?subject=" + encodeURIComponent(lens.mailSubject || "Hello");
-
-  var frag = document.createDocumentFragment();
-
-  frag.appendChild(h("a", { class: "skip-link", href: "#main", text: "Skip to content" }));
-
-  // header
-  var viewNote = h("p", { class: "view-note" });
-  if (lensKey === "all") {
-    viewNote.textContent = "Showing all of my work.";
-  } else {
-    viewNote.appendChild(document.createTextNode("This is the " + lens.label.toLowerCase() + " view of my portfolio. "));
-    viewNote.appendChild(h("a", { href: lensHref("all"), text: "See everything" }));
-  }
-  frag.appendChild(
-    h("header", { class: "site-header" },
-      h("div", { class: "wrap header-row" },
-        h("a", { class: "brand", href: lensHref("all"), text: person.name }),
-        viewNote
-      )
-    )
-  );
-
-  var main = h("main", { id: "main" });
-
-  // hero: the same name, headline and intro on every view, plus the lens's focus line
-  var heroActions = h("div", { class: "hero-actions" },
-    h("a", { class: "button", href: mailto, text: lens.cta })
-  );
-  if (sections.indexOf("work") !== -1) {
-    heroActions.appendChild(h("a", { class: "button ghost", href: "#work", text: "See my work" }));
-  }
-  main.appendChild(
-    h("section", { class: "hero", "aria-labelledby": "hero-title" },
-      h("div", { class: "wrap" },
-        h("div", { class: "text-col" },
-          h("p", { class: "eyebrow", text: person.name }),
-          h("h1", { id: "hero-title", text: person.headline }),
-          h("p", { class: "intro", text: person.intro }),
-          lens.focus ? h("p", { class: "focus", text: lens.focus }) : null,
-          heroActions
-        )
-      )
-    )
-  );
-
-  /* ---------- sections ----------
-     Each function below builds one section. The lens's "sections" list decides
-     which of them are used, and in what order.
-  */
-
-  // A section with an id, a heading and whatever goes inside it.
-  function section(id, title, extraClass) {
-    var inner = h("div", { class: "wrap" }, h("h2", { id: id + "-title", text: title }));
-    var el = h("section", { id: id, "aria-labelledby": id + "-title" }, inner);
-    if (extraClass) el.className = extraClass;
-    return { el: el, inner: inner };
-  }
-
-  // A plain one-column list. Each item: heading, a line of details, optional text and link.
-  // heading can be text or an element (for example a link).
+  // A plain one-column list. Each item: date (mono), heading, a line of details,
+  // optional text and link. heading can be text or an element (for example a link).
   function entryList(items, toEntry) {
     var list = h("ul", { class: "entries" });
     items.forEach(function (item) {
       var e = toEntry(item);
-      var li = h("li", null, h("h3", null, e.heading));
-      var meta = e.meta.filter(Boolean).join(" · ");
-      if (meta) li.appendChild(h("p", { class: "meta", text: meta }));
-      if (e.text) li.appendChild(h("p", { text: e.text }));
-      if (e.link) li.appendChild(h("p", { class: "entry-link" }, externalLink(e.link.label, e.link.url)));
-      list.appendChild(li);
+      var entryBody = h("div", { class: "entry-body" }, h("h3", null, e.heading));
+      var meta = (e.meta || []).filter(Boolean).join(" · ");
+      if (meta) entryBody.appendChild(h("p", { class: "meta", text: meta }));
+      if (e.text) entryBody.appendChild(h("p", { class: "entry-text", text: e.text }));
+      if (e.link) entryBody.appendChild(h("p", { class: "entry-link" }, externalLink(e.link.label, e.link.url)));
+      list.appendChild(h("li", null, h("p", { class: "entry-date", text: e.date || "" }), entryBody));
     });
     return list;
   }
@@ -222,7 +331,7 @@
     experience: function () {
       var s = section("experience", titles.experience);
       s.inner.appendChild(entryList(data.experience, function (x) {
-        return { heading: x.role, meta: [x.org, x.dates], text: x.text };
+        return { heading: x.role, date: x.dates, meta: [x.org], text: x.text };
       }));
       return s.el;
     },
@@ -230,7 +339,7 @@
     education: function () {
       var s = section("education", titles.education);
       s.inner.appendChild(entryList(data.education, function (x) {
-        return { heading: x.qualification, meta: [x.place, x.dates] };
+        return { heading: x.qualification, date: x.dates, meta: [x.place] };
       }));
       return s.el;
     },
@@ -238,7 +347,7 @@
     training: function () {
       var s = section("training", titles.training);
       s.inner.appendChild(entryList(data.training, function (x) {
-        return { heading: x.course, meta: [x.provider, x.date] };
+        return { heading: x.course, date: x.date, meta: [x.provider] };
       }));
       return s.el;
     },
@@ -247,22 +356,22 @@
     advocacy: function () {
       var s = section("advocacy", titles.advocacy);
       s.inner.appendChild(entryList(data.advocacy, function (x) {
-        return { heading: x.name, meta: [x.org, x.dates], text: x.text, link: x.link };
+        return { heading: x.name, date: x.dates, meta: [x.org], text: x.text, link: x.link };
       }));
       if (data.volunteering && data.volunteering.length) {
         s.inner.appendChild(h("h3", { class: "more-heading", text: titles.volunteering }));
         s.inner.appendChild(entryList(data.volunteering, function (x) {
-          return { heading: x.role, meta: [x.org, x.dates] };
+          return { heading: x.role, date: x.dates, meta: [x.org] };
         }));
       }
       return s.el;
     },
 
-    // Press: the headline links to the article, then outlet and date, then my own one-liner
+    // Press: the headline links to the article, then the outlet, then my own one-liner
     press: function () {
       var s = section("press", titles.press);
       s.inner.appendChild(entryList(data.press, function (x) {
-        return { heading: externalLink(x.title, x.url), meta: [x.outlet, x.date], text: x.note };
+        return { heading: externalLink(x.title, x.url), date: x.date, meta: [x.outlet], text: x.note };
       }));
       return s.el;
     },
@@ -314,7 +423,29 @@
 
   frag.appendChild(main);
 
-  // footer: every view, with a copy button so each link can be shared
+  /* ============ 5. footer ============
+     Every view, with a copy button so each link can be shared.
+  */
+  function copyText(text, statusEl, label) {
+    function done(ok) {
+      statusEl.textContent = ok ? "Copied the link to the " + label + " view." : "Could not copy. Select the link and copy it by hand.";
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      return;
+    }
+    var ta = h("textarea", { "aria-hidden": "true" });
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    done(ok);
+  }
+
   var statusEl = h("p", { class: "copy-status", role: "status", "aria-live": "polite" });
   var views = h("ul", { class: "views" });
   Object.keys(data.lenses).forEach(function (key) {
@@ -334,18 +465,199 @@
     views.appendChild(li);
   });
 
+  // "psst, press ~": also a real button, so phones (no ~ key) can open the terminal
+  var hintButton = h("button", { class: "hint", type: "button", "aria-label": "psst, press ~ to open the hidden terminal", text: "psst, press ~" });
+
   frag.appendChild(
     h("footer", { class: "site-footer" },
       h("div", { class: "wrap" },
-        h("h2", { text: "Other views of this portfolio" }),
+        h("h2", { id: "views", text: "Other views of this portfolio" }),
         h("p", { text: "This site is one set of building blocks. Each link below arranges the same content differently, so I can send you the version that fits." }),
         views,
         statusEl,
-        h("p", { text: "Built by hand with plain HTML, CSS and JavaScript. All of the content sits in one data file, assets/data/data.js, and the source is on GitHub." })
+        h("p", { text: "Built by hand with plain HTML, CSS and JavaScript. All of the content sits in one data file, assets/data/data.js, and the source is on GitHub." }),
+        hintButton
       )
     )
   );
 
+  /* ============ 7. hidden terminal (built here, wired up below) ============ */
+  var terminal = buildTerminal();
+  frag.appendChild(terminal.dialog);
+
   app.textContent = "";
   app.appendChild(frag);
+
+  /* ============ 6. scroll effects ============ */
+
+  // Sticky header: add a blurred background once the page has scrolled.
+  function updateHeader() {
+    header.classList.toggle("is-scrolled", window.scrollY > 8);
+  }
+  window.addEventListener("scroll", updateHeader, { passive: true });
+  updateHeader();
+
+  // Reveal: sections fade up as they come into view.
+  // Only switched on when it can work; otherwise everything simply shows.
+  if (!reduceMotion && "IntersectionObserver" in window) {
+    try {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: "0px 0px -8% 0px" });
+      var toReveal = main.querySelectorAll("main > section:not(.hero)");
+      for (var i = 0; i < toReveal.length; i++) observer.observe(toReveal[i]);
+      html.classList.add("js-reveal"); // added last, so a failure above never hides anything
+    } catch (e) {
+      html.classList.remove("js-reveal");
+    }
+  }
+
+  /* ============ 7. hidden terminal ============
+     Opens with ~ or ` (not while typing in a field), or the "psst" button.
+     Commands come from a fixed list. Nothing typed is ever run as code or
+     inserted as HTML: output is always plain text (textContent).
+  */
+  function buildTerminal() {
+    var output = h("div", { class: "terminal-output", role: "log", "aria-live": "polite" });
+    var input = h("input", {
+      id: "terminal-input", type: "text", autocomplete: "off", autocapitalize: "off",
+      spellcheck: "false", maxlength: "200", enterkeyhint: "go"
+    });
+    var form = h("form", { class: "terminal-form" },
+      h("label", { class: "visually-hidden", for: "terminal-input", text: "Command" }),
+      h("span", { class: "prompt", "aria-hidden": "true", text: "$" }),
+      input
+    );
+    var closeBtn = h("button", { class: "terminal-close", type: "button", "aria-label": "Close terminal", text: "×" });
+    var dialog = h("dialog", { class: "terminal", "aria-labelledby": "terminal-title" },
+      h("div", { class: "terminal-inner" },
+        h("div", { class: "terminal-bar" },
+          h("p", { id: "terminal-title", text: "~/portfolio" }),
+          closeBtn
+        ),
+        output,
+        form
+      )
+    );
+    return { dialog: dialog, output: output, input: input, form: form, closeBtn: closeBtn };
+  }
+
+  var lastFocus = null;
+
+  // Adds one line of plain text to the terminal.
+  function writeLine(text, className) {
+    var line = h("div", { text: text });
+    if (className) line.className = className;
+    terminal.output.appendChild(line);
+    terminal.output.scrollTop = terminal.output.scrollHeight;
+  }
+
+  function openTerminal() {
+    var d = terminal.dialog;
+    if (d.open || typeof d.showModal !== "function") return;
+    lastFocus = document.activeElement;
+    d.showModal();
+    if (!terminal.output.childNodes.length) writeLine("Type help to see the commands.");
+    terminal.input.focus();
+  }
+
+  function closeTerminal() {
+    if (terminal.dialog.open) terminal.dialog.close();
+  }
+
+  // Whatever closes the dialog (exit, Escape, the × button), focus goes back.
+  terminal.dialog.addEventListener("close", function () {
+    if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+    lastFocus = null;
+  });
+  // A click on the dark area around the terminal closes it too.
+  terminal.dialog.addEventListener("click", function (e) {
+    if (e.target === terminal.dialog) closeTerminal();
+  });
+  terminal.closeBtn.addEventListener("click", closeTerminal);
+  hintButton.addEventListener("click", openTerminal);
+
+  // Hide the hint if this browser cannot show the terminal.
+  if (typeof terminal.dialog.showModal !== "function") hintButton.hidden = true;
+
+  function isTypingIn(el) {
+    if (!el || el === document.body) return false;
+    if (el.isContentEditable) return true;
+    var tag = el.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "~" && e.key !== "`") return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    if (isTypingIn(e.target) || terminal.dialog.open) return;
+    e.preventDefault();
+    openTerminal();
+  });
+
+  var commands = {
+    help: function () {
+      writeLine([
+        "help          list the commands",
+        "views         list the views",
+        "open <view>   go to that view",
+        "email         write me an email",
+        "github        open my GitHub",
+        "theme         switch light / dark",
+        "clear         clear the screen",
+        "exit          close the terminal"
+      ].join("\n"));
+    },
+    views: function () {
+      writeLine(Object.keys(data.lenses).map(function (key) {
+        return key + "  " + data.lenses[key].label + (key === lensKey ? "  (you are here)" : "");
+      }).join("\n"));
+    },
+    open: function (arg) {
+      if (!arg) { writeLine("usage: open <view>. Type views to see them."); return; }
+      if (!Object.prototype.hasOwnProperty.call(data.lenses, arg)) {
+        writeLine("no such view: " + arg.slice(0, 40) + ". Type views to see them.");
+        return;
+      }
+      writeLine("opening " + arg + "...");
+      window.location.href = lensHref(arg);
+    },
+    email: function () {
+      writeLine("opening your email app...");
+      window.location.href = mailto;
+    },
+    github: function () {
+      writeLine("opening GitHub in a new tab...");
+      window.open(person.github, "_blank", "noopener");
+    },
+    theme: function () {
+      writeLine("theme: " + toggleTheme());
+    },
+    clear: function () {
+      terminal.output.textContent = "";
+    },
+    exit: function () {
+      closeTerminal();
+    }
+  };
+
+  terminal.form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var typed = terminal.input.value.trim();
+    terminal.input.value = "";
+    if (!typed) return;
+    writeLine("$ " + typed, "echo");
+    var parts = typed.toLowerCase().split(/\s+/);
+    var name = parts[0];
+    if (Object.prototype.hasOwnProperty.call(commands, name)) {
+      commands[name](parts[1] || "");
+    } else {
+      writeLine("command not found: " + typed.slice(0, 40));
+    }
+  });
 })();

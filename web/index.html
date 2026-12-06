@@ -9,7 +9,19 @@
   <meta property="og:title" content="Aziel Orihao: Websites and web apps">
   <meta property="og:description" content="Fast, simple websites and web apps that stay easy to run. See the projects.">
   <meta name="twitter:card" content="summary">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="dark light">
+  <script>
+    /* Theme: set before the page is drawn, so there is no flash.
+       This script is identical in all five index.html files: change them all at once. */
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
   <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body data-lens="web" data-root="../">
