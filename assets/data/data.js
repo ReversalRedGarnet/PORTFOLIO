@@ -4,14 +4,26 @@
   never needs to change for ordinary updates.
 
   How the "lenses" work
-  - Every project and service below is a building block with tags.
-  - Each lens (all, web, design, it) is a preset: it picks the headline, the intro text,
-    which projects come first, and the order of the services.
+  - The name, headline and intro (in person) are the same on every view.
+  - Each lens (all, web, design, it, climate) is a preset. It picks:
+      focus     one short line shown under the intro (leave it out for none)
+      featured  which projects come first
+      services  the order of the services
+      sections  which sections appear, and in what order
+  - The hero (name, headline, intro, focus, buttons) is always first.
+    Contact is always last.
+  - A section that a lens does not list is not shown on that view.
   - Projects a lens does not feature still appear, lower down under "More of my work".
-  - The root page (index.html) shows the "all" lens. The folders web/, design/ and it/
-    each hold a tiny page that loads the same code with a different lens, so each link
-    can have its own preview text when shared.
+  - The root page (index.html) shows the "all" lens. The folders web/, design/, it/ and
+    climate/ each hold a tiny page that loads the same code with a different lens, so each
+    link can have its own preview text when shared.
+
+  Section names you can use in "sections":
+    work, experience, education, training, advocacy, press, services, about, contact
 */
+
+// The Rotaract club's name, used in volunteering and in the graphics project.
+var ROTARACT_CLUB_NAME = "Rotaract Club of Honiara";
 
 window.PORTFOLIO = {
   person: {
@@ -20,59 +32,177 @@ window.PORTFOLIO = {
     location: "Honiara, Solomon Islands",
     email: "dorihaop@gmail.com",
     github: "https://github.com/Aziel-Orihao",
+    // Shared by every view. Do not move these into a lens.
+    headline: "I build websites, tools and data stories from Honiara.",
+    intro: "I'm a software engineering student at the University of the South Pacific and an ICT intern with the Solomon Islands Government. I run an archive of 290+ verified Solomon Islands exam papers, and my cyclone data story placed 2nd for Pacific Youth at the 2026 Pacific Dataviz Challenge.",
     about: [
-      "I'm Aziel, from Solomon Islands. I hold a Diploma in Information Systems from the University of the South Pacific (Solomon Islands campus) and I'm studying part-time towards a Bachelor of Software Engineering. I'm currently an ICT intern in the Solomon Islands government.",
-      "I volunteer with the Rotaract Club of Honiara, where I make the posters and social media content. I like building things that people here actually use, and I'm happy to learn whatever a job needs."
+      "I'm Aziel Douglas Orihao, from Solomon Islands. I hold a Diploma in Information Systems from the University of the South Pacific and I'm studying part-time towards a Bachelor of Software Engineering, while interning in ICT with the Solomon Islands Government.",
+      "Outside work I'm part of the inaugural Yumi Rise Collective cohort for Pacific climate justice and the Youth Leader Fund's Pacific Edition. I like building things people here actually use, and I'm happy to learn whatever a job needs."
     ]
   },
 
-  /* ---------- LENSES ---------- */
+  /* ---------- SECTION HEADINGS ---------- */
+  sectionTitles: {
+    work: "My work",             // used on the "all" view
+    featuredWork: "Featured work", // used on every other view
+    moreWork: "More of my work",
+    experience: "Experience",
+    education: "Education",
+    training: "Courses completed",
+    advocacy: "Advocacy",
+    volunteering: "Volunteering",  // subheading inside Advocacy
+    press: "In the news",
+    services: "What I can do for you",
+    about: "About me",
+    contact: "Get in touch"
+  },
+
+  /* ---------- LENSES ----------
+     path:  the folder for this view ("" for the root page)
+     title: used in the browser tab, after the name
+  */
   lenses: {
     all: {
       path: "",
       label: "Everything",
-      eyebrow: "Portfolio",
-      headline: "I build websites, tools and graphics from Honiara.",
-      intro: "I'm a software engineering student and ICT intern in Solomon Islands. Below is what I've built, what I can do for you, and how to reach me.",
+      title: "Portfolio",
       cta: "Get in touch",
       mailSubject: "Hello from your portfolio",
       featured: ["sipastpapers", "ripple", "rotaract-graphics", "usedlaptopcheck", "si-atlas", "gridkeep", "hazard-warning"],
-      services: ["websites", "dataviz", "design", "it"]
+      services: ["websites", "dataviz", "design", "it"],
+      sections: ["work", "experience", "advocacy", "press", "services", "education", "training", "about", "contact"]
     },
     web: {
       path: "web/",
       label: "Web",
-      eyebrow: "Websites and web apps",
-      headline: "Fast, simple websites and web apps that stay easy to run.",
-      intro: "I build lightweight sites and interactive tools: an exam archive that students use, and a data story that placed 2nd in the Youth Pacific category of the 2026 Pacific Dataviz Challenge.",
+      title: "Websites and web apps",
+      focus: "This version focuses on websites and web apps.",
       cta: "Talk about a website",
       mailSubject: "Website enquiry",
       featured: ["sipastpapers", "ripple", "si-atlas", "gridkeep"],
-      services: ["websites", "dataviz", "it", "design"]
+      services: ["websites", "dataviz", "it", "design"],
+      sections: ["work", "services", "experience", "press", "education", "about", "contact"]
     },
     design: {
       path: "design/",
       label: "Design",
-      eyebrow: "Graphics and content",
-      headline: "Posters, social media graphics and short videos with a warm, consistent look.",
-      intro: "I've made posters, carousels and short videos for the Rotaract Club of Honiara and for small local businesses. I also take event photos and edit them myself.",
+      title: "Graphics and content",
+      focus: "This version focuses on posters, social media graphics and video.",
       cta: "Talk about a design",
       mailSubject: "Design enquiry",
       featured: ["rotaract-graphics", "ripple", "sipastpapers"],
-      services: ["design", "websites", "dataviz", "it"]
+      services: ["design", "websites", "dataviz", "it"],
+      sections: ["work", "services", "advocacy", "press", "about", "contact"]
     },
     it: {
       path: "it/",
       label: "IT",
-      eyebrow: "IT support and tools",
-      headline: "Practical IT support: set-up, scripts and checks.",
-      intro: "I set up and configure Windows PCs, automate repetitive installs with scripts, and build small tools for checking computers.",
+      title: "IT support and tools",
+      focus: "This version focuses on IT support, set-up and scripting.",
       cta: "Ask about IT support",
       mailSubject: "IT support enquiry",
       featured: ["usedlaptopcheck", "hazard-warning", "gridkeep", "sipastpapers"],
-      services: ["it", "websites", "dataviz", "design"]
+      services: ["it", "websites", "dataviz", "design"],
+      sections: ["experience", "work", "training", "services", "education", "about", "contact"]
+    },
+    climate: {
+      path: "climate/",
+      label: "Climate",
+      title: "Climate and advocacy",
+      focus: "This version focuses on climate justice, advocacy and the data behind it.",
+      cta: "Talk about climate work",
+      mailSubject: "Climate and advocacy enquiry",
+      featured: ["ripple", "hazard-warning", "si-atlas"],
+      services: ["dataviz", "websites", "design", "it"],
+      sections: ["press", "work", "advocacy", "services", "experience", "about", "contact"]
     }
   },
+
+  /* ---------- EXPERIENCE ---------- */
+  experience: [
+    {
+      role: "ICT Next Generation Professional Program Intern",
+      org: "Solomon Islands Government",
+      dates: "June 2026 to present",
+      text: "Rotated across the Desktop Support, Client Services and On-Site Support teams, resolving hardware, software and account issues for staff across government ministries. Deployed and configured Windows 11 Enterprise and Citrix desktops, and fixed Active Directory trust-relationship failures to restore domain connectivity."
+    },
+    {
+      role: "Information Technology Intern",
+      org: "The University of the South Pacific (Solomon Islands Campus)",
+      dates: "February 2025 to June 2026",
+      text: "Helpdesk and user support for staff and students, plus troubleshooting and repairing network and hardware faults."
+    }
+  ],
+
+  /* ---------- EDUCATION ---------- */
+  education: [
+    { qualification: "Bachelor of Software Engineering", place: "USP Solomon Islands Campus", dates: "Ongoing" },
+    { qualification: "Diploma in Information Systems", place: "USP Solomon Islands Campus", dates: "2025 to 2026" },
+    { qualification: "Certificate in Computing", place: "USP Solomon Islands Campus", dates: "2024 to 2025" }
+  ],
+
+  /* ---------- TRAINING ----------
+     Completed courses, not certifications.
+  */
+  training: [
+    { course: "CompTIA Network+ (N10-009) full course and practice exam", provider: "Udemy Business, via the ICT Next Gen Program", date: "October 2026" },
+    { course: "The Complete Cyber Security Course: End Point Protection", provider: "Udemy Business", date: "October 2026" },
+    { course: "IT Support and Service Desk crash course", provider: "Udemy Business", date: "October 2026" }
+  ],
+
+  /* ---------- ADVOCACY ----------
+     link is optional: { label, url }
+  */
+  advocacy: [
+    {
+      name: "Yumi Rise Collective",
+      org: "Inaugural Pacific Climate Justice Leadership Cohort",
+      dates: "April to November 2026",
+      text: "Selected as one of 12 inaugural Pacific climate justice leaders in a nine-month programme run by Pacific Islands Students Fighting Climate Change (PISFCC), focused on climate justice, advocacy and youth-led action across the Pacific.",
+      link: { label: "About the Yumi Rise Collective", url: "https://www.pisfcc.org/yrc" }
+    },
+    {
+      name: "Youth Leader Fund for a World without Nuclear Weapons, Pacific Edition",
+      org: "UNRCPD with the Pacific Islands Forum Secretariat",
+      dates: "2026",
+      text: "Selected as one of ten young Pacific leaders for the programme marking the 40th anniversary of the Treaty of Rarotonga. Disarmament training, and contributing to the youth-led Youth Guide for a Nuclear-Free Pacific."
+    },
+    // TO CONFIRM: Aziel will confirm the wording of this COP31 entry.
+    {
+      name: "COP31",
+      dates: "November 2026",
+      text: "Attended COP31."
+    }
+  ],
+
+  /* ---------- VOLUNTEERING ----------
+     Shown inside the Advocacy section, under its own subheading.
+  */
+  volunteering: [
+    { role: "Social Media Coordinator (2026 to 2027 term)", org: ROTARACT_CLUB_NAME, dates: "Member since January 2024" },
+    { role: "Online volunteer", org: "The Big Listen global campaign, UN Secretariat on Youth, Peace and Security", dates: "December 2025 to January 2026" },
+    { role: "Volunteer", org: "Taep fo Laef programme, Blind and Visually Impaired People of the Solomon Islands", dates: "August to December 2024" }
+  ],
+
+  /* ---------- PRESS ----------
+     Link out with one line in my own words. Never copy article text.
+  */
+  press: [
+    {
+      outlet: "Solomon Times",
+      date: "19 October 2026",
+      title: "Solomon Islands Entrant Wins Pacific Dataviz Prize for Cyclone Visualisation",
+      url: "https://www.solomontimes.com/news/solomon-islands-entrant-wins-pacific-dataviz-prize-for-cyclone-visualisation/13316",
+      note: "News coverage of Ripple placing 2nd for Pacific Youth at the 2026 Pacific Dataviz Challenge."
+    },
+    {
+      outlet: "Tavuli News",
+      date: "19 October 2026",
+      title: "Solomon Islands data storyteller wins prize for cyclone visualisation",
+      url: "https://www.tavulinews.com.sb/solomon-islands-data-storyteller-pacific-dataviz-award/",
+      note: "News coverage of Ripple placing 2nd for Pacific Youth at the 2026 Pacific Dataviz Challenge."
+    }
+  ],
 
   /* ---------- SERVICES ---------- */
   services: [
@@ -109,8 +239,8 @@ window.PORTFOLIO = {
       id: "sipastpapers",
       name: "SIPastPapers",
       status: "Live",
-      summary: "An independent, student-run archive of past Solomon Islands national exam papers that anyone can browse and download. It is not affiliated with the Ministry or any government body.",
-      builtWith: ["Next.js", "PostgreSQL", "Cloudflare R2", "Vercel"],
+      summary: "An independent, student-run archive of 290+ verified Solomon Islands national exam papers across three exam levels. I designed the database, the ingestion workflow and the public site, and verify papers with teachers and education officers. Not affiliated with the Ministry or any government body.",
+      builtWith: ["Next.js", "TypeScript", "PostgreSQL", "Cloudflare R2", "Vercel"],
       links: [
         { label: "Visit the site", url: "https://sipastexams.com" },
         { label: "Code", url: "https://github.com/ReversalRedGarnet/SIPastPapers" }
@@ -119,9 +249,9 @@ window.PORTFOLIO = {
     {
       id: "ripple",
       name: "Ripple",
-      status: "2nd place, Youth Pacific, Pacific Dataviz Challenge 2026",
-      summary: "An interactive, scroll-driven story of how tropical cyclones have hit Pacific island nations, with nation-by-nation figures on deaths, damage and humanitarian response.",
-      builtWith: ["React", "D3"],
+      status: "2nd place, Pacific Youth (Interactive), Pacific Dataviz Challenge 2026",
+      summary: "An interactive data story comparing six cyclones (2015 to 2024) across Solomon Islands, Vanuatu, Fiji and Tonga, tracing recovery through Pacific Data Hub indicators such as people affected, crops, power and tourism. The Challenge is run by the Pacific Community (SPC).",
+      builtWith: ["React", "D3", "Python"],
       links: [
         { label: "Open Ripple", url: "https://aziel-orihao-ripple.vercel.app" },
         { label: "Code", url: "https://github.com/Aziel-Orihao/Ripple" }
@@ -129,7 +259,7 @@ window.PORTFOLIO = {
     },
     {
       id: "rotaract-graphics",
-      name: "Rotaract Club of Honiara graphics",
+      name: ROTARACT_CLUB_NAME + " graphics",
       status: "Design work",
       summary: "Meeting posters, a World Polio Day poster and a nine-card breast cancer myth-versus-fact carousel, all in one warm, phone-readable style with small hand-drawn doodles and the club emblem.",
       builtWith: ["Canva", "SVG", "Fredoka and Nunito fonts"],

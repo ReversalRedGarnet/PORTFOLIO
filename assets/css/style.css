@@ -41,6 +41,7 @@
 [data-lens="web"]    { --accent: #0b5f8a; --accent-soft: #e2f0f8; }
 [data-lens="design"] { --accent: #b03f26; --accent-soft: #fbe9e3; }
 [data-lens="it"]     { --accent: #2f6a2a; --accent-soft: #e6f2e4; }
+[data-lens="climate"] { --accent: #5b4a8f; --accent-soft: #ece8f6; }
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -57,6 +58,7 @@
   [data-lens="web"]    { --accent: #6cb9e6; --accent-soft: #172a36; }
   [data-lens="design"] { --accent: #f19a82; --accent-soft: #3a211a; }
   [data-lens="it"]     { --accent: #8fd484; --accent-soft: #1d3019; }
+  [data-lens="climate"] { --accent: #b9a8ec; --accent-soft: #261f38; }
 }
 
 /* ---------- Base ---------- */
@@ -137,6 +139,7 @@ h2 { font-size: 1.65rem; margin-bottom: 1.25rem; }
 }
 .hero h1 { font-size: clamp(2rem, 5.5vw, 3.2rem); margin-bottom: 1.1rem; }
 .hero .intro { font-size: 1.2rem; color: var(--muted); margin: 0 0 1.75rem; }
+.hero .focus { margin: -0.75rem 0 1.75rem; color: var(--muted); }
 
 .button {
   display: inline-block;
@@ -214,6 +217,14 @@ h2 { font-size: 1.65rem; margin-bottom: 1.25rem; }
 .services h3 { font-size: 1.2rem; margin-bottom: 0.25rem; }
 .services p { margin: 0; color: var(--muted); }
 .services li:first-child h3 { color: var(--accent); }
+
+/* ---------- Experience, education, training, advocacy, press (one column) ---------- */
+.entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; }
+.entries li { max-width: 40rem; }
+.entries h3 { font-size: 1.2rem; margin-bottom: 0.25rem; }
+.entries p { margin: 0; color: var(--muted); }
+.entries .entry-link { margin-top: 0.25rem; font-weight: 700; }
+#advocacy .more-heading { margin-bottom: 1rem; } /* the Volunteering subheading */
 
 /* ---------- About, contact ---------- */
 .about p { margin: 0 0 1rem; }

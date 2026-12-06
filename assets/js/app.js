@@ -3,9 +3,12 @@
   Plain JavaScript, no libraries, no build step.
 
   Which lens is shown?
-  1. The page says so: <body data-lens="web"> (web/index.html, design/index.html, it/index.html)
+  1. The page says so: <body data-lens="web"> (web/, design/, it/, climate/ index.html)
   2. On the root page only, a link like index.html?view=design also works.
   3. Otherwise the "all" lens.
+
+  Page order: header, hero, then the sections the lens lists (lens.sections),
+  then contact, then the footer.
 */
 (function () {
   "use strict";
@@ -27,7 +30,7 @@
     if (asked && Object.prototype.hasOwnProperty.call(data.lenses, asked) && asked !== "all") {
       lensKey = asked;
       body.setAttribute("data-lens", asked);
-      document.title = data.person.name + ": " + data.lenses[asked].eyebrow;
+      document.title = data.person.name + ": " + data.lenses[asked].title;
     }
   }
   if (!Object.prototype.hasOwnProperty.call(data.lenses, lensKey)) lensKey = "all";
@@ -124,7 +127,10 @@
   }
 
   /* ---------- page ---------- */
-  var mailto = "mailto:" + data.person.email + "?subject=" + encodeURIComponent(lens.mailSubject || "Hello");
+  var person = data.person;
+  var titles = data.sectionTitles;
+  var sections = lens.sections || [];
+  var mailto = "mailto:" + person.email + "?subject=" + encodeURIComponent(lens.mailSubject || "Hello");
 
   var frag = document.createDocumentFragment();
 
@@ -141,7 +147,7 @@
   frag.appendChild(
     h("header", { class: "site-header" },
       h("div", { class: "wrap header-row" },
-        h("a", { class: "brand", href: lensHref("all"), text: data.person.name }),
+        h("a", { class: "brand", href: lensHref("all"), text: person.name }),
         viewNote
       )
     )
@@ -149,81 +155,163 @@
 
   var main = h("main", { id: "main" });
 
-  // hero
+  // hero: the same name, headline and intro on every view, plus the lens's focus line
+  var heroActions = h("div", { class: "hero-actions" },
+    h("a", { class: "button", href: mailto, text: lens.cta })
+  );
+  if (sections.indexOf("work") !== -1) {
+    heroActions.appendChild(h("a", { class: "button ghost", href: "#work", text: "See my work" }));
+  }
   main.appendChild(
     h("section", { class: "hero", "aria-labelledby": "hero-title" },
       h("div", { class: "wrap" },
         h("div", { class: "text-col" },
-          h("p", { class: "eyebrow", text: lens.eyebrow }),
-          h("h1", { id: "hero-title", text: lens.headline }),
-          h("p", { class: "intro", text: lens.intro }),
-          h("div", { class: "hero-actions" },
-            h("a", { class: "button", href: mailto, text: lens.cta }),
-            h("a", { class: "button ghost", href: "#work", text: "See my work" })
-          )
+          h("p", { class: "eyebrow", text: person.name }),
+          h("h1", { id: "hero-title", text: person.headline }),
+          h("p", { class: "intro", text: person.intro }),
+          lens.focus ? h("p", { class: "focus", text: lens.focus }) : null,
+          heroActions
         )
       )
     )
   );
 
-  // work
-  var rest = data.projects
-    .map(function (p) { return p.id; })
-    .filter(function (id) { return lens.featured.indexOf(id) === -1; });
+  /* ---------- sections ----------
+     Each function below builds one section. The lens's "sections" list decides
+     which of them are used, and in what order.
+  */
 
-  var work = h("section", { id: "work", "aria-labelledby": "work-title" });
-  var workWrap = h("div", { class: "wrap" });
-  workWrap.appendChild(h("h2", { id: "work-title", text: lensKey === "all" ? "My work" : "Featured work" }));
-  workWrap.appendChild(projectGrid(lens.featured));
-  if (rest.length) {
-    workWrap.appendChild(h("h3", { class: "more-heading", text: "More of my work" }));
-    workWrap.appendChild(projectGrid(rest));
+  // A section with an id, a heading and whatever goes inside it.
+  function section(id, title, extraClass) {
+    var inner = h("div", { class: "wrap" }, h("h2", { id: id + "-title", text: title }));
+    var el = h("section", { id: id, "aria-labelledby": id + "-title" }, inner);
+    if (extraClass) el.className = extraClass;
+    return { el: el, inner: inner };
   }
-  work.appendChild(workWrap);
-  main.appendChild(work);
 
-  // services
-  var list = h("ul", { class: "services" });
-  lens.services.forEach(function (id) {
-    var s = byId(data.services, id);
-    if (s) list.appendChild(h("li", null, h("h3", { text: s.title }), h("p", { text: s.text })));
-  });
-  main.appendChild(
-    h("section", { id: "services", "aria-labelledby": "services-title" },
-      h("div", { class: "wrap" },
-        h("h2", { id: "services-title", text: "What I can do for you" }),
-        list
-      )
-    )
-  );
+  // A plain one-column list. Each item: heading, a line of details, optional text and link.
+  // heading can be text or an element (for example a link).
+  function entryList(items, toEntry) {
+    var list = h("ul", { class: "entries" });
+    items.forEach(function (item) {
+      var e = toEntry(item);
+      var li = h("li", null, h("h3", null, e.heading));
+      var meta = e.meta.filter(Boolean).join(" · ");
+      if (meta) li.appendChild(h("p", { class: "meta", text: meta }));
+      if (e.text) li.appendChild(h("p", { text: e.text }));
+      if (e.link) li.appendChild(h("p", { class: "entry-link" }, externalLink(e.link.label, e.link.url)));
+      list.appendChild(li);
+    });
+    return list;
+  }
 
-  // about
-  var aboutCol = h("div", { class: "text-col" });
-  data.person.about.forEach(function (para) { aboutCol.appendChild(h("p", { text: para })); });
-  main.appendChild(
-    h("section", { id: "about", class: "about", "aria-labelledby": "about-title" },
-      h("div", { class: "wrap" },
-        h("h2", { id: "about-title", text: "About me" }),
-        aboutCol
-      )
-    )
-  );
+  var builders = {
+    work: function () {
+      var s = section("work", lensKey === "all" ? titles.work : titles.featuredWork);
+      var rest = data.projects
+        .map(function (p) { return p.id; })
+        .filter(function (id) { return lens.featured.indexOf(id) === -1; });
+      s.inner.appendChild(projectGrid(lens.featured));
+      if (rest.length) {
+        s.inner.appendChild(h("h3", { class: "more-heading", text: titles.moreWork }));
+        s.inner.appendChild(projectGrid(rest));
+      }
+      return s.el;
+    },
 
-  // contact
-  var githubLink = externalLink("My GitHub", data.person.github);
-  githubLink.className = "button ghost";
-  main.appendChild(
-    h("section", { id: "contact", class: "contact", "aria-labelledby": "contact-title" },
-      h("div", { class: "wrap" },
-        h("h2", { id: "contact-title", text: "Get in touch" }),
-        h("p", { text: "The easiest way to reach me is email. Tell me a little about what you need and I'll reply as soon as I can. I'm based in " + data.person.location + "." }),
+    experience: function () {
+      var s = section("experience", titles.experience);
+      s.inner.appendChild(entryList(data.experience, function (x) {
+        return { heading: x.role, meta: [x.org, x.dates], text: x.text };
+      }));
+      return s.el;
+    },
+
+    education: function () {
+      var s = section("education", titles.education);
+      s.inner.appendChild(entryList(data.education, function (x) {
+        return { heading: x.qualification, meta: [x.place, x.dates] };
+      }));
+      return s.el;
+    },
+
+    training: function () {
+      var s = section("training", titles.training);
+      s.inner.appendChild(entryList(data.training, function (x) {
+        return { heading: x.course, meta: [x.provider, x.date] };
+      }));
+      return s.el;
+    },
+
+    // Advocacy, with volunteering underneath under its own subheading
+    advocacy: function () {
+      var s = section("advocacy", titles.advocacy);
+      s.inner.appendChild(entryList(data.advocacy, function (x) {
+        return { heading: x.name, meta: [x.org, x.dates], text: x.text, link: x.link };
+      }));
+      if (data.volunteering && data.volunteering.length) {
+        s.inner.appendChild(h("h3", { class: "more-heading", text: titles.volunteering }));
+        s.inner.appendChild(entryList(data.volunteering, function (x) {
+          return { heading: x.role, meta: [x.org, x.dates] };
+        }));
+      }
+      return s.el;
+    },
+
+    // Press: the headline links to the article, then outlet and date, then my own one-liner
+    press: function () {
+      var s = section("press", titles.press);
+      s.inner.appendChild(entryList(data.press, function (x) {
+        return { heading: externalLink(x.title, x.url), meta: [x.outlet, x.date], text: x.note };
+      }));
+      return s.el;
+    },
+
+    services: function () {
+      var s = section("services", titles.services);
+      var list = h("ul", { class: "services" });
+      lens.services.forEach(function (id) {
+        var sv = byId(data.services, id);
+        if (sv) list.appendChild(h("li", null, h("h3", { text: sv.title }), h("p", { text: sv.text })));
+      });
+      s.inner.appendChild(list);
+      return s.el;
+    },
+
+    about: function () {
+      var s = section("about", titles.about, "about");
+      var col = h("div", { class: "text-col" });
+      person.about.forEach(function (para) { col.appendChild(h("p", { text: para })); });
+      s.inner.appendChild(col);
+      return s.el;
+    },
+
+    contact: function () {
+      var s = section("contact", titles.contact, "contact");
+      var githubLink = externalLink("My GitHub", person.github);
+      githubLink.className = "button ghost";
+      s.inner.appendChild(h("p", { text: "The easiest way to reach me is email. Tell me a little about what you need and I'll reply as soon as I can. I'm based in " + person.location + "." }));
+      s.inner.appendChild(
         h("div", { class: "hero-actions" },
-          h("a", { class: "button", href: mailto, text: "Email " + data.person.email }),
+          h("a", { class: "button", href: mailto, text: "Email " + person.email }),
           githubLink
         )
-      )
-    )
-  );
+      );
+      return s.el;
+    }
+  };
+
+  // Build the sections in the lens's order. Contact is left out here and added last.
+  sections.forEach(function (name) {
+    if (name === "contact") return;
+    if (!Object.prototype.hasOwnProperty.call(builders, name)) {
+      console.warn('Unknown section "' + name + '" in the ' + lensKey + " lens. Check assets/data/data.js.");
+      return;
+    }
+    main.appendChild(builders[name]());
+  });
+  main.appendChild(builders.contact());
+
   frag.appendChild(main);
 
   // footer: every view, with a copy button so each link can be shared
@@ -250,7 +338,7 @@
     h("footer", { class: "site-footer" },
       h("div", { class: "wrap" },
         h("h2", { text: "Other views of this portfolio" }),
-        h("p", { text: "This site is one set of building blocks. Each link below arranges the same projects differently, so I can send you the version that fits." }),
+        h("p", { text: "This site is one set of building blocks. Each link below arranges the same content differently, so I can send you the version that fits." }),
         views,
         statusEl,
         h("p", { text: "Built by hand with plain HTML, CSS and JavaScript. All of the content sits in one data file, assets/data/data.js, and the source is on GitHub." })
