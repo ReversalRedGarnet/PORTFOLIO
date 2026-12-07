@@ -159,7 +159,7 @@ window.PORTFOLIO = {
       org: "Inaugural Pacific Climate Justice Leadership Cohort",
       dates: "April to November 2026",
       text: "Selected as one of 12 inaugural Pacific climate justice leaders in a nine-month programme run by Pacific Islands Students Fighting Climate Change (PISFCC), focused on climate justice, advocacy and youth-led action across the Pacific.",
-      link: { label: "About the Yumi Rise Collective", url: "https://www.pisfcc.org/yrc" }
+      link: { label: "About the Yumi Rise Collective", url: "https://www.pisfcc.org/yumirise" }
     },
     {
       name: "Youth Leader Fund for a World without Nuclear Weapons, Pacific Edition",

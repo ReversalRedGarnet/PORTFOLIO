@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!--
+  The "page not found" page. GitHub Pages sends this file for any missing address on the site,
+  at any depth (for example /PORTFOLIO/web/nope/deeper), so relative paths would break here.
+  That is why every path in this file starts with /PORTFOLIO/. If the site moves (a new repository
+  name or a custom domain), change /PORTFOLIO/ in this file. See "Site address" in README.md.
+  It is plain HTML: it does not use data.js or app.js.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aziel Orihao: Page not found</title>
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="/PORTFOLIO/assets/icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/PORTFOLIO/assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/PORTFOLIO/assets/icons/apple-touch-icon.png">
+  <script>
+    /* Theme: set before the page is drawn, so there is no flash.
+       This script is identical in the five index.html files and in 404.html: change them all at once. */
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="preload" href="/PORTFOLIO/assets/fonts/bricolage-grotesque-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/PORTFOLIO/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/PORTFOLIO/assets/css/style.css">
+  <style>
+    .not-found .hero-actions { margin-top: 2.5rem; }
+    .not-found-foot { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/PORTFOLIO/">Aziel Orihao</a>
+      <div class="header-tools">
+        <a class="nav-link" href="#views">Views</a>
+        <button class="theme-toggle" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.75"></circle><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="not-found">
+    <section class="hero" aria-labelledby="not-found-title">
+      <div class="wrap">
+        <h1 id="not-found-title">This page doesn't exist.</h1>
+        <nav id="views" class="hero-actions" aria-label="Views of this portfolio">
+          <a class="button" href="/PORTFOLIO/">Everything</a>
+          <a class="button ghost" href="/PORTFOLIO/web/">Web</a>
+          <a class="button ghost" href="/PORTFOLIO/design/">Design</a>
+          <a class="button ghost" href="/PORTFOLIO/it/">IT</a>
+          <a class="button ghost" href="/PORTFOLIO/climate/">Climate</a>
+        </nav>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p class="not-found-foot"><span>Aziel Orihao</span> <a href="/PORTFOLIO/">See the full portfolio</a></p>
+    </div>
+  </footer>
+
+  <script>
+    /* The theme button: the same behaviour as on the other pages. */
+    (function () {
+      var html = document.documentElement;
+      var button = document.querySelector(".theme-toggle");
+      function label() {
+        var text = html.getAttribute("data-theme") === "light" ? "Switch to dark theme" : "Switch to light theme";
+        button.setAttribute("aria-label", text);
+        button.setAttribute("title", text);
+      }
+      button.addEventListener("click", function () {
+        var next = html.getAttribute("data-theme") === "light" ? "dark" : "light";
+        html.setAttribute("data-theme", next);
+        try { localStorage.setItem("theme", next); } catch (e) { /* storage blocked: still works for this page */ }
+        label();
+      });
+      label();
+    })();
+  </script>
+</body>
+</html>

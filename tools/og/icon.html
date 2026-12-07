@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>Favicon maker</title>
+  <!--
+    Not part of the site and not linked from it. tools/make-share-images.ps1 uses this page twice:
+      icon.html             draws "AO" in Bricolage Grotesque at 1024px, traces the outline of the letters
+                            and sets window.iconSvg to the finished favicon SVG (letters as a path, no font needed).
+      icon.html?show=SIZE   shows assets/icons/favicon.svg at SIZE pixels, for the PNG copies.
+                            Add &square=1 for the apple-touch-icon: the phone rounds the corners itself.
+  -->
+  <link rel="stylesheet" href="../../assets/css/style.css">
+  <style>
+    html, body { margin: 0; background: transparent; }
+    body::before { display: none; }
+    .shown { position: absolute; left: 0; top: 0; display: block; }
+    .square { background: #1c1c1e; }
+  </style>
+</head>
+<body>
+  <script>
+    (function () {
+      var BG = "#1c1c1e", GOLD = "#d4a84b";   // the dark theme's background and gold
+      var params = new URLSearchParams(location.search);
+
+      // ---- show mode: the finished SVG at a given size ----
+      if (params.get("show")) {
+        var size = parseInt(params.get("show"), 10);
+        var img = new Image(size, size);
+        img.className = "shown" + (params.get("square") ? " square" : "");
+        img.src = "../../assets/icons/favicon.svg";
+        document.body.appendChild(img);
+        window.ready = new Promise(function (res) { img.onload = function () { res(true); }; });
+        return;
+      }
+
+      // ---- trace mode ----
+      var N = 1024, VIEW = 32;
+      window.ready = document.fonts.load('700 100px "Bricolage Grotesque"').then(function () {
+        var canvas = document.createElement("canvas");
+        canvas.width = N; canvas.height = N;
+        var ctx = canvas.getContext("2d");
+        var fontSize = N * 0.56;
+        ctx.font = '700 ' + fontSize + 'px "Bricolage Grotesque"';
+        ctx.letterSpacing = (-0.045 * fontSize) + "px";
+        ctx.fillStyle = "#fff";
+        // centre the ink of the two letters in the square
+        var m = ctx.measureText("AO");
+        var inkW = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+        var inkH = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+        ctx.fillText("AO", (N - inkW) / 2 + m.actualBoundingBoxLeft, (N - inkH) / 2 + m.actualBoundingBoxAscent);
+        var alpha = ctx.getImageData(0, 0, N, N).data;
+
+        var loops = traceOutlines(function (x, y) {
+          return (x < 0 || y < 0 || x >= N || y >= N) ? 0 : alpha[(y * N + x) * 4 + 3];
+        }, N, 127.5);
+
+        var s = VIEW / N;
+        function num(v) { return String(Math.round(v * s * 100) / 100); }
+        var d = loops.map(function (loop) {
+          var pts = simplify(loop, 0.5);
+          return "M" + pts.map(function (p) { return num(p[0]) + " " + num(p[1]); }).join("L") + "Z";
+        }).join("");
+        window.iconSvg =
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' +
+          '<rect width="32" height="32" rx="7" fill="' + BG + '"/>' +
+          '<path fill="' + GOLD + '" fill-rule="evenodd" d="' + d + '"/></svg>\n';
+        return true;
+      });
+
+      /* Marching squares: walks the grid of pixel values and returns the closed outlines
+         where the value crosses the threshold, as lists of [x, y] points. */
+      function traceOutlines(val, n, T) {
+        var points = {}, links = {};
+        function link(a, b) { (links[a] = links[a] || []).push(b); (links[b] = links[b] || []).push(a); }
+        for (var y = -1; y < n; y++) {
+          for (var x = -1; x < n; x++) {
+            var a = val(x, y), b = val(x + 1, y), c = val(x + 1, y + 1), d = val(x, y + 1);
+            var k = (a > T ? 8 : 0) | (b > T ? 4 : 0) | (c > T ? 2 : 0) | (d > T ? 1 : 0);
+            if (k === 0 || k === 15) continue;
+            var e = {
+              top: ["h", x, y, function () { return [x + (T - a) / (b - a), y]; }],
+              right: ["v", x + 1, y, function () { return [x + 1, y + (T - b) / (c - b)]; }],
+              bottom: ["h", x, y + 1, function () { return [x + (T - d) / (c - d), y + 1]; }],
+              left: ["v", x, y, function () { return [x, y + (T - a) / (d - a)]; }]
+            };
+            var centre = (a + b + c + d) / 4 > T;
+            var pairs = {
+              1: [["left", "bottom"]], 2: [["bottom", "right"]], 3: [["left", "right"]], 4: [["top", "right"]],
+              5: centre ? [["left", "top"], ["bottom", "right"]] : [["left", "bottom"], ["top", "right"]],
+              6: [["top", "bottom"]], 7: [["left", "top"]], 8: [["left", "top"]], 9: [["top", "bottom"]],
+              10: centre ? [["top", "right"], ["left", "bottom"]] : [["left", "top"], ["bottom", "right"]],
+              11: [["top", "right"]], 12: [["left", "right"]], 13: [["bottom", "right"]], 14: [["left", "bottom"]]
+            }[k];
+            pairs.forEach(function (pair) {
+              var keys = pair.map(function (side) {
+                var ed = e[side], key = ed[0] + ed[1] + "," + ed[2];
+                if (!points[key]) points[key] = ed[3]();
+                return key;
+              });
+              link(keys[0], keys[1]);
+            });
+          }
+        }
+        var seen = {}, loops = [];
+        Object.keys(links).forEach(function (start) {
+          if (seen[start]) return;
+          var loop = [], prev = null, cur = start;
+          while (cur && !seen[cur]) {
+            seen[cur] = true;
+            var p = points[cur];
+            loop.push([p[0] + 0.5, p[1] + 0.5]);   // pixel centres
+            var next = links[cur][0] === prev ? links[cur][1] : links[cur][0];
+            prev = cur; cur = next;
+          }
+          if (loop.length > 2) loops.push(loop);
+        });
+        return loops;
+      }
+
+      /* Drops points that lie within eps pixels of a straight line (Ramer, Douglas and Peucker). */
+      function simplify(loop, eps) {
+        var pts = loop.concat([loop[0]]);
+        var keep = new Array(pts.length); keep[0] = keep[pts.length - 1] = true;
+        // a closed loop: split it at the point farthest from the start first
+        var far = 0, best = 0;
+        for (var i = 1; i < pts.length - 1; i++) {
+          var dd = Math.hypot(pts[i][0] - pts[0][0], pts[i][1] - pts[0][1]);
+          if (dd > best) { best = dd; far = i; }
+        }
+        keep[far] = true;
+        var stack = [[0, far], [far, pts.length - 1]];
+        while (stack.length) {
+          var r = stack.pop(), s0 = pts[r[0]], s1 = pts[r[1]], maxD = 0, idx = -1;
+          var dx = s1[0] - s0[0], dy = s1[1] - s0[1], len = Math.hypot(dx, dy) || 1;
+          for (var j = r[0] + 1; j < r[1]; j++) {
+            var dist = Math.abs(dy * pts[j][0] - dx * pts[j][1] + s1[0] * s0[1] - s1[1] * s0[0]) / len;
+            if (dist > maxD) { maxD = dist; idx = j; }
+          }
+          if (maxD > eps) { keep[idx] = true; stack.push([r[0], idx], [idx, r[1]]); }
+        }
+        return pts.slice(0, -1).filter(function (p, i) { return keep[i]; });
+      }
+    })();
+  </script>
+</body>
+</html>

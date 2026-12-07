@@ -80,15 +80,17 @@ more: { src: "assets/img/sipastpapers-browse.jpg", alt: "Describe the picture" }
    - `focus`: one short line shown under the intro
    - `cta` and `mailSubject`
    - `featured`, `services` and `sections`
-2. Copy the `it/` folder to a new folder with that name. In its `index.html`, change `data-lens="it"` to the new lens name, and update the title, description and `og:` lines.
+2. Copy the `it/` folder to a new folder with that name. In its `index.html`, change `data-lens="it"` to the new lens name, and update the title, description and `og:` lines. `og:url` is the new folder's full address, `og:image` is `assets/og/<lens name>.jpg` at the full address, and `og:image:alt` ends with the new `title`.
 3. Copy the theme script in `<head>` exactly as it is (see "Theme" below).
+4. Run `tools/make-share-images.ps1` (see "Favicon and link previews" below) to make the new view's link preview.
+5. Add a button for the new view to `404.html`.
 
 The new view appears in the footer list, and in the terminal's `views` command, on its own. Every view uses the same gold accent; the focus line is what tells them apart.
 
 ## Look and feel
 
 - **Theme.** Dark is the default; the round button in the header switches to light. The first visit follows the system setting (dark if there is none), and the choice is remembered in `localStorage`.
-- **The theme script in `<head>` is copied into all five `index.html` files** (root, `web/`, `design/`, `it/`, `climate/`). It must stay identical in all five: if you change it, change all five at once.
+- **The theme script in `<head>` is copied into all five `index.html` files** (root, `web/`, `design/`, `it/`, `climate/`) **and into `404.html`**. It must stay identical in all six: if you change it, change all six at once.
 - **Colours** are the tokens at the top of `assets/css/style.css`. Every text and background pair meets WCAG AA (4.5:1):
 
   | Pair | Dark | Light |
@@ -107,10 +109,26 @@ The new view appears in the footer list, and in the terminal's `views` command, 
 - **Dot field.** The hero's dot field is drawn by `dotField()` in `app.js` from a fixed seed, so it looks the same on every load. It is hidden on screens narrower than 48rem, where the text fills the width and there is no empty space for it.
 - **Motion.** The dot twinkle, the scroll reveal and the card lift are switched off for visitors who ask their system for reduced motion. The twinkle also pauses while the tab is hidden.
 
+## Favicon and link previews
+
+- **Favicon.** `assets/icons/favicon.svg` is the "AO" monogram: the letters are Bricolage Grotesque, traced into a shape so the file needs no font. `favicon-32.png` is a copy for browsers that can't show SVG icons, and `apple-touch-icon.png` (180px, square corners, which phones round themselves) is for phone home screens. All five `index.html` files and `404.html` link to them.
+- **Link previews.** When a link is shared in a chat or on social media, the app shows `assets/og/<view>.jpg` (1200x630): the headline, the dot field, your name and, on every view except the root, the view's title. Each `index.html` names its own picture in its `og:image` line. A `?view=` link such as `index.html?view=climate` is the root page, so it shows the root preview; share the folder link (`climate/`) instead. The footer's copy buttons already copy folder links.
+- **Remaking them.** Run `powershell -ExecutionPolicy Bypass -File tools/make-share-images.ps1`. It opens the pages in `tools/og/` in a hidden Edge window, traces the favicon, takes the pictures and replaces the files above. Run it after changing the headline, a view's title or the dot field. To change the design, edit `tools/og/template.html` (previews) or `tools/og/icon.html` (favicon). The pages in `tools/` are not part of the site and nothing links to them.
+
+## Site address
+
+<!-- SITE ADDRESS: https://reversalredgarnet.github.io/PORTFOLIO/ -->
+The site's full address is **`https://reversalredgarnet.github.io/PORTFOLIO/`**. Most of the site uses relative paths and doesn't need it, but two things do:
+
+- **Link previews.** `og:url` and `og:image` in the five `index.html` files must be full addresses, because chat apps fetch them from outside the site. They start with the address above.
+- **`404.html`.** GitHub Pages sends it for a missing page at any depth (`/PORTFOLIO/web/nope/deeper` too), so relative paths would break there. Every path in it starts with `/PORTFOLIO/`, and a comment at the top of the file says so.
+
+If you move to a custom domain or rename the repository, search the repository for `reversalredgarnet.github.io/PORTFOLIO/` and replace it in the five `index.html` files, change `/PORTFOLIO/` in `404.html` (with a custom domain it becomes `/`), and update the address in this section.
+
 ## Publishing
 
-Upload everything to the repository root, then in the repository settings go to Pages and publish from the main branch. All paths are relative, so it also works from a project address such as `username.github.io/portfolio/`.
+Upload everything to the repository root, then in the repository settings go to Pages and publish from the main branch. Pages and assets use relative paths, so the views work from any project address; only the link preview addresses and `404.html` depend on the site address above.
 
 Fonts (Bricolage Grotesque, Inter and JetBrains Mono) are included in `assets/fonts/` under the SIL Open Font License, so the site makes no outside requests. See `assets/fonts/LICENSE-NOTE.md`.
 
-The two fonts used at the top of the page (Bricolage Grotesque bold and Inter regular) are preloaded by two `<link rel="preload">` lines in the `<head>` of all five `index.html` files, so they arrive before the page is drawn. Until they arrive, a stand-in (Arial, scaled to the same size) is shown; its sizes are the "Fallback" `@font-face` rules near the top of `style.css`. If you change a font, update the preload lines in all five files and measure the stand-in sizes again, or the page will jump as the font loads.
+The two fonts used at the top of the page (Bricolage Grotesque bold and Inter regular) are preloaded by two `<link rel="preload">` lines in the `<head>` of all five `index.html` files and `404.html`, so they arrive before the page is drawn. Until they arrive, a stand-in (Arial, scaled to the same size) is shown; its sizes are the "Fallback" `@font-face` rules near the top of `style.css`. If you change a font, update the preload lines in all six files and measure the stand-in sizes again, or the page will jump as the font loads.
