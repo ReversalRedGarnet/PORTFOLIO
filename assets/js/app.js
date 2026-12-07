@@ -190,7 +190,9 @@
 
   /* Dot field: a loose arc of small grey dots with a few gold ones, like a data plot.
      Purely decorative (aria-hidden). A fixed seed means it looks the same on every load.
-     A few dots twinkle (CSS, opacity only); CSS turns that off for reduced motion.
+     A few dots twinkle (CSS, opacity only), and the dots are grouped in four rings that turn
+     slowly around the arc's centre (CSS) and lean towards the mouse (followPointer below).
+     All of it stops for reduced motion, in a hidden tab and when the hero is out of view.
   */
   function dotField() {
     var seed = 20261206;
@@ -209,17 +211,33 @@
       return node;
     }
     var svg = el("svg", { class: "dot-field", viewBox: "0 0 800 800", "aria-hidden": "true", focusable: "false" });
-    var faint = el("g", { class: "grey", "fill-opacity": "0.45" });
-    var grey = el("g", { class: "grey", "fill-opacity": "0.9" });
-    var gold = el("g", { class: "gold" });
-    svg.appendChild(faint);
-    svg.appendChild(grey);
-    svg.appendChild(gold);
 
-    function dot(group, x, y, r, twinkleChance) {
+    // Four rings around the arc's centre (400, 400), by distance: the sprinkle inside the arc,
+    // then the inner, middle and outer edge of the arc. Each ring is two groups:
+    // .ring (moved by the "follow" style) holding .spin (turned by CSS).
+    // Every ring has its own faint, grey and gold dots.
+    var RING_LIMITS = [240, 285, 320]; // a dot further out than all of these is in the outer ring
+    var rings = [];
+    for (var n = 0; n < 4; n++) {
+      var spin = el("g", { class: "spin" });
+      var ring = el("g", { class: "ring ring-" + (n + 1) });
+      ring.appendChild(spin);
+      svg.appendChild(ring);
+      rings.push({
+        ring: ring,
+        faint: spin.appendChild(el("g", { class: "grey", "fill-opacity": "0.45" })),
+        grey: spin.appendChild(el("g", { class: "grey", "fill-opacity": "0.9" })),
+        gold: spin.appendChild(el("g", { class: "gold" }))
+      });
+    }
+
+    function dot(kind, x, y, r, twinkleChance) {
       var attrs = { cx: Math.round(x), cy: Math.round(y), r: r.toFixed(1) };
       if (rand() < twinkleChance) attrs["class"] = "t" + (1 + Math.floor(rand() * 4));
-      group.appendChild(el("circle", attrs));
+      var dist = Math.sqrt((x - 400) * (x - 400) + (y - 400) * (y - 400));
+      var n = 0;
+      while (n < RING_LIMITS.length && dist > RING_LIMITS[n]) n++;
+      rings[n][kind].appendChild(el("circle", attrs));
     }
 
     // the arc: about 290 degrees of a circle, dots scattered either side of the line
@@ -230,21 +248,67 @@
       var size = (4.2 + rand() * 5.8) * (1 - 0.4 * Math.abs(spread));
       var x = 400 + radius * Math.cos(angle);
       var y = 400 + radius * Math.sin(angle);
-      if (rand() < 0.08) dot(gold, x, y, size + 2, 0.5);
-      else dot(grey, x, y, size, 0.12);
+      if (rand() < 0.08) dot("gold", x, y, size + 2, 0.5);
+      else dot("grey", x, y, size, 0.12);
     }
     // a light sprinkle inside the arc
     for (var j = 0; j < 30; j++) {
       var a = rand() * Math.PI * 2;
       var d = Math.sqrt(rand()) * 230;
-      dot(faint, 400 + d * Math.cos(a), 400 + d * Math.sin(a), 3 + rand() * 3, 0.1);
+      dot("faint", 400 + d * Math.cos(a), 400 + d * Math.sin(a), 3 + rand() * 3, 0.1);
     }
+    // drop the groups that ended up empty
+    [].slice.call(svg.querySelectorAll("g.grey, g.gold")).forEach(function (g) {
+      if (!g.firstChild) g.parentNode.removeChild(g);
+    });
 
-    // pause the twinkle while the tab is hidden
+    // the rings turn slowly (CSS); with a mouse or trackpad they also lean towards the pointer
+    followPointer(svg, rings);
+
+    // pause all of it while the tab is hidden, or while the hero is scrolled out of view
     document.addEventListener("visibilitychange", function () {
       svg.classList.toggle("is-paused", document.hidden);
     });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        svg.classList.toggle("is-offscreen", !entries[0].isIntersecting);
+      }).observe(svg);
+    }
     return svg;
+  }
+
+  /* The rings lean a few pixels towards the mouse, the outer rings more than the inner.
+     The easing is a CSS transition on the four ring groups (never single dots); the mouse only
+     sets where they are heading, at most four times a second, so nothing runs every frame.
+     Desktop only (a mouse or trackpad), and never with reduced motion. */
+  function followPointer(svg, rings) {
+    if (reduceMotion || !window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    var REACH = [3, 6, 10, 14];  // how far each ring may lean, in dot-field units (800 across)
+    var last = { x: 0, y: 0 }, mouse = null, timer = null;
+
+    function clamp(v) { return Math.max(-1, Math.min(1, v)); }
+    function apply() {
+      timer = null;
+      if (document.hidden || svg.classList.contains("is-offscreen")) return;
+      var next = { x: 0, y: 0 };  // no mouse (it left the window): back to the middle
+      if (mouse) {
+        var box = svg.getBoundingClientRect();  // read here, not on every mouse move
+        next.x = clamp((mouse.x - (box.left + box.width / 2)) / (window.innerWidth / 2));
+        next.y = clamp((mouse.y - (box.top + box.height / 2)) / (window.innerHeight / 2));
+      }
+      if (Math.abs(next.x - last.x) + Math.abs(next.y - last.y) < 0.02) return;
+      last = next;
+      rings.forEach(function (r, i) {
+        r.ring.style.transform = "translate(" + (last.x * REACH[i]).toFixed(1) + "px, " + (last.y * REACH[i]).toFixed(1) + "px)";
+      });
+    }
+    function later() { if (!timer) timer = setTimeout(apply, 250); }
+    window.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse") return;
+      mouse = { x: e.clientX, y: e.clientY };
+      later();
+    }, { passive: true });
+    document.documentElement.addEventListener("mouseleave", function () { mouse = null; later(); });
   }
 
   /* ============ 4. sections ============

@@ -106,8 +106,8 @@ The new view appears in the footer list, and in the terminal's `views` command, 
 
   If you change a colour, check the new pair still reaches 4.5:1.
 - **Hidden terminal.** Press `~` (or the backtick key), or the "psst, press ~" line in the footer, to open a small terminal. Type `help` to see its commands. It only knows a fixed list of commands and only ever prints plain text.
-- **Dot field.** The hero's dot field is drawn by `dotField()` in `app.js` from a fixed seed, so it looks the same on every load. It is hidden on screens narrower than 48rem, where the text fills the width and there is no empty space for it.
-- **Motion.** The dot twinkle, the scroll reveal and the card lift are switched off for visitors who ask their system for reduced motion. The twinkle also pauses while the tab is hidden.
+- **Dot field.** The hero's dot field is drawn by `dotField()` in `app.js` from a fixed seed, so it starts the same on every load. Its dots are grouped in four rings that turn slowly around the arc's centre, neighbouring rings in opposite directions (60 to 90 seconds a turn; the speeds are in `style.css`). With a mouse or trackpad, the rings also lean towards the pointer: up to about 7px for the outer ring and 1.5px for the inner one, easing over 1.8 seconds. The dots stay inside the field's own box, which never overlaps the text. The field is hidden on screens narrower than 48rem, where the text fills the width and there is no empty space for it.
+- **Motion.** The dot field's turning, lean and twinkle, the scroll reveal and the card lift are all switched off for visitors who ask their system for reduced motion. The dot field also stops while the tab is hidden or the hero is scrolled out of view.
 
 ## Favicon and link previews
 

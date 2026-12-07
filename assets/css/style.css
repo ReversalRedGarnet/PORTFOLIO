@@ -271,6 +271,7 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
      the dots' visual centre in the middle of the column (measured: 7.5% right, 1.3% high) */
   .dot-field { display: block; width: 100%; height: auto; transform: translate(-7.5%, 1.3%); }
 }
+.dot-field { pointer-events: none; } /* decorative: the mouse passes straight through */
 .dot-field .grey { fill: var(--dot); }
 .dot-field .gold { fill: var(--gold); }
 /* a few dots fade out and back now and then; opacity only, so it costs almost nothing */
@@ -279,9 +280,25 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
 .dot-field .t3 { animation-duration: 11s; animation-delay: -6s; }
 .dot-field .t4 { animation-duration: 8s; animation-delay: -1.5s; }
 .dot-field .gold .t1, .dot-field .gold .t2, .dot-field .gold .t3, .dot-field .gold .t4 { animation-name: twinkle-gold; }
-.dot-field.is-paused circle { animation-play-state: paused; }
 @keyframes twinkle { 0%, 70%, 100% { opacity: 1; } 85% { opacity: 0.2; } }
 @keyframes twinkle-gold { 0%, 60%, 100% { opacity: 1; } 80% { opacity: 0.05; } }
+
+/* Motion: the four rings of dots (see dotField() in app.js) turn slowly around the arc's centre,
+   neighbouring rings in opposite directions, like a slow galaxy. The slowest takes 90s a turn.
+   Whole groups move, never single dots, and they stay inside the dot field's own box, which
+   sits clear of the text. With a mouse or trackpad, app.js also leans each ring a few pixels
+   towards the pointer; the transition below eases it. */
+.dot-field .ring, .dot-field .spin { transform-box: view-box; transform-origin: 50% 50%; }
+@keyframes dot-turn { to { transform: rotate(360deg); } }
+@keyframes dot-turn-back { to { transform: rotate(-360deg); } }
+.dot-field .ring-1 .spin { animation: dot-turn-back 90s linear infinite; }
+.dot-field .ring-2 .spin { animation: dot-turn 60s linear infinite; }
+.dot-field .ring-3 .spin { animation: dot-turn-back 75s linear infinite; }
+.dot-field .ring-4 .spin { animation: dot-turn 85s linear infinite; }
+.dot-field .ring { transition: transform 1.8s cubic-bezier(0.22, 0.61, 0.36, 1); }
+
+/* everything stops while the tab is hidden or the hero is scrolled out of view */
+.dot-field.is-paused *, .dot-field.is-offscreen * { animation-play-state: paused !important; }
 
 /* ---------- Buttons (all at least 44px tall) ---------- */
 .button {
