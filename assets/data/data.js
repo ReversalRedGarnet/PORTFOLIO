@@ -168,11 +168,10 @@ window.PORTFOLIO = {
       text: "Selected as one of ten young Pacific leaders for the programme marking the 40th anniversary of the Treaty of Rarotonga. Disarmament training, and contributing to the youth-led Youth Guide for a Nuclear-Free Pacific. With the cohort, took part in the anniversary week in Suva in December 2026, including the Second Meeting of States Parties and the commemoration at the Pacific Islands Forum Secretariat.",
       link: { label: "Cohort coverage: PINA, 9 December 2026", url: "https://pina.com.fj/2026/12/09/forum-sg-waqa-warns-of-rising-nuclear-threats-calls-for-stronger-pacific-commitment-to-nuclear-free-region/" }
     },
-    // TO CONFIRM: Aziel will confirm the wording of this COP31 entry.
     {
       name: "COP31",
       dates: "November 2026",
-      text: "Attended COP31."
+      text: "Attended COP31 in Antalya, Türkiye, with the Yumi Rise Collective, on a Solomon Islands party overflow badge. Sat in on mitigation, adaptation and finance sessions to understand where the Pacific stands in the negotiations, helped film short videos, and met young people from Europe, Africa and the Caribbean to build youth networks."
     }
   ],
 
