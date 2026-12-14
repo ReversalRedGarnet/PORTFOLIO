@@ -179,7 +179,8 @@ window.PORTFOLIO = {
      Shown inside the Advocacy section, under its own subheading.
   */
   volunteering: [
-    { role: "Social Media Coordinator (2026 to 2027 term)", org: ROTARACT_CLUB_NAME, dates: "Member since January 2024" },
+    { role: "Social Media Coordinator (2026 to 2027 term)", org: ROTARACT_CLUB_NAME, dates: "2023 to present",
+      text: "Volunteering with the club since 2023. Inducted as a member in 2024 and now on the executive board, helping plan the club's activities and make decisions, especially on how the club promotes itself and its events." },
     { role: "Online volunteer", org: "The Big Listen global campaign, UN Secretariat on Youth, Peace and Security", dates: "December 2025 to January 2026" },
     { role: "Volunteer", org: "Taep fo Laef programme, Blind and Visually Impaired People of the Solomon Islands", dates: "August to December 2024" }
   ],
@@ -237,6 +238,9 @@ window.PORTFOLIO = {
                  Make the files with tools/resize-images.ps1 (see README); it prints these lines.
                  Paths are written from the site root; the script fixes them for the lens folders.
                  One picture fills the card width; two to four sit two to a row.
+       set       pictures that belong together, such as a carousel, shown three to a row
+                 under the card's pictures: { label: what the set is (read out by screen
+                 readers, not shown), images: [ same shape as images ] }
        more      one extra full-size picture, reached by a "More screenshots" link under the
                  card's picture: { src: full-size picture, alt: what it shows }
        story[]   short paragraphs, shown in the card under a "How I built it" toggle.
@@ -288,10 +292,27 @@ window.PORTFOLIO = {
       id: "rotaract-graphics",
       name: ROTARACT_CLUB_NAME + " graphics",
       status: "Design work",
-      summary: "Meeting posters, a World Polio Day poster and a nine-card breast cancer myth-versus-fact carousel, all in one warm, phone-readable style with small hand-drawn doodles and the club emblem.",
+      summary: "A club meeting poster, a World Polio Day poster and a nine-card breast cancer myth vs fact carousel, made for the club's social media.",
       builtWith: ["Canva", "SVG", "Fredoka and Nunito fonts"],
       links: [],
-      images: []
+      images: [
+        { src: "assets/img/rotaract-club-meeting.jpg", thumb: "assets/img/rotaract-club-meeting-thumb.jpg", width: 600, height: 750, alt: "Rotaract Club of Honiara SI poster for a club meeting, open to all who are interested, on Tuesday 10 November 2026 from 5:30 PM to 7:00 PM at Mbua Valley School. A photo at the top shows people sitting at desks in a classroom, and the club's handle, @rotaractclubofhoniarasi, runs along the bottom." },
+        { src: "assets/img/rotaract-polio-day.jpg", thumb: "assets/img/rotaract-polio-day-thumb.jpg", width: 600, height: 750, alt: "Rotaract Club of Honiara SI poster for World Polio Day, 24 October, headlined 'A World Free of Polio.' It says Rotary and Rotaract have a long history of supporting the global effort to eradicate polio, and recognises the importance of vaccination, community awareness and continued global efforts. It ends: 'Every child deserves the chance to grow up free from polio.'" }
+      ],
+      set: {
+        label: "Breast cancer myth vs fact carousel, 9 cards",
+        images: [
+          { src: "assets/img/rotaract-breast-cancer-01-cover.jpg", thumb: "assets/img/rotaract-breast-cancer-01-cover-thumb.jpg", width: 400, height: 500, alt: "Cover card of the Rotaract Club of Honiara SI breast cancer carousel: 'Breast cancer: myth vs fact. Let's separate the facts from the rumours.'" },
+          { src: "assets/img/rotaract-breast-cancer-02-myth-always-a-lump.jpg", thumb: "assets/img/rotaract-breast-cancer-02-myth-always-a-lump-thumb.jpg", width: 400, height: 500, alt: "Myth: breast cancer always causes a lump. Fact: a lump is one possible sign; breast cancer can also cause skin dimpling, nipple changes or unusual discharge. Get new or unusual breast changes checked." },
+          { src: "assets/img/rotaract-breast-cancer-03-myth-painless-means-harmless.jpg", thumb: "assets/img/rotaract-breast-cancer-03-myth-painless-means-harmless-thumb.jpg", width: 400, height: 500, alt: "Myth: if it doesn't hurt, it's harmless. Fact: breast cancer lumps can be painless, so don't wait for pain before seeking medical advice about an unusual change." },
+          { src: "assets/img/rotaract-breast-cancer-04-myth-family-history-only.jpg", thumb: "assets/img/rotaract-breast-cancer-04-myth-family-history-only-thumb.jpg", width: 400, height: 500, alt: "Myth: only people with a family history get breast cancer. Fact: anyone can develop breast cancer, and many people diagnosed have no known family history." },
+          { src: "assets/img/rotaract-breast-cancer-05-myth-only-women.jpg", thumb: "assets/img/rotaract-breast-cancer-05-myth-only-women-thumb.jpg", width: 400, height: 500, alt: "Myth: only women get breast cancer. Fact: men can also develop breast cancer, although it is much less common." },
+          { src: "assets/img/rotaract-breast-cancer-06-myth-too-young.jpg", thumb: "assets/img/rotaract-breast-cancer-06-myth-too-young-thumb.jpg", width: 400, height: 500, alt: "Myth: I'm too young to worry about breast changes. Fact: breast awareness has no age limit; know what is normal for your body and have any unusual change checked by a health professional." },
+          { src: "assets/img/rotaract-breast-cancer-07-myth-every-lump-is-cancer.jpg", thumb: "assets/img/rotaract-breast-cancer-07-myth-every-lump-is-cancer-thumb.jpg", width: 400, height: 500, alt: "Myth: every breast lump means cancer. Fact: most breast changes are not cancer, but a new or unusual change should be assessed by a health professional." },
+          { src: "assets/img/rotaract-breast-cancer-08-myth-nothing-can-be-done.jpg", thumb: "assets/img/rotaract-breast-cancer-08-myth-nothing-can-be-done-thumb.jpg", width: 400, height: 500, alt: "Myth: there's nothing that can be done about breast cancer. Fact: treatment is available, and timely assessment, diagnosis and care can improve the chance of better outcomes." },
+          { src: "assets/img/rotaract-breast-cancer-09-notice-a-change.jpg", thumb: "assets/img/rotaract-breast-cancer-09-notice-a-change-thumb.jpg", width: 400, height: 500, alt: "Closing card: 'Notice a change? Don't ignore it.' Any unusual change does not automatically mean cancer, but it should be checked by a health professional. 'Learn. Share. Support. Seek advice.'" }
+        ]
+      }
     },
     {
       id: "usedlaptopcheck",

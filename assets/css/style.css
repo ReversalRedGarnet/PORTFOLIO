@@ -373,9 +373,11 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
 }
 .card-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: auto; font-weight: 600; }
 .card-links a { display: inline-flex; align-items: center; min-height: 44px; }
-/* card pictures: two per row (so four make a 2 x 2 grid), one alone fills the width */
+/* card pictures: two per row (so four make a 2 x 2 grid), one alone fills the width;
+   a set (such as a carousel) sits three per row underneath */
 .card-images { display: grid; gap: 0.6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .card-images.single { grid-template-columns: 1fr; }
+.card-images.set { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .card-image { display: block; border-radius: var(--radius); }
 .card-image img {
   display: block;

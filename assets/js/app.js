@@ -344,26 +344,38 @@
     return svg;
   }
 
+  // pictures: small versions in the card, each linking to the full-size picture
+  function cardImages(list, className) {
+    var imgs = h("div", { class: className });
+    list.forEach(function (im) {
+      var img = h("img", {
+        src: root + (im.thumb || im.src), alt: im.alt || "",
+        loading: "lazy", decoding: "async"
+      });
+      // width and height reserve the space, so the page does not jump while pictures load
+      if (im.width && im.height) { img.setAttribute("width", im.width); img.setAttribute("height", im.height); }
+      imgs.appendChild(
+        h("a", { class: "card-image", href: root + im.src }, img, h("span", { class: "visually-hidden", text: " (full size)" }))
+      );
+    });
+    return imgs;
+  }
+
   function projectCard(p) {
     var card = h("li", { class: "card" });
     card.appendChild(h("h3", { text: p.name }));
     if (p.status) card.appendChild(h("p", { class: "status", text: p.status }));
 
-    // pictures: small versions in the card, each linking to the full-size picture
     if (p.images && p.images.length) {
-      var imgs = h("div", { class: "card-images" + (p.images.length === 1 ? " single" : "") });
-      p.images.forEach(function (im) {
-        var img = h("img", {
-          src: root + (im.thumb || im.src), alt: im.alt || "",
-          loading: "lazy", decoding: "async"
-        });
-        // width and height reserve the space, so the page does not jump while pictures load
-        if (im.width && im.height) { img.setAttribute("width", im.width); img.setAttribute("height", im.height); }
-        imgs.appendChild(
-          h("a", { class: "card-image", href: root + im.src }, img, h("span", { class: "visually-hidden", text: " (full size)" }))
-        );
-      });
-      card.appendChild(imgs);
+      card.appendChild(cardImages(p.images, "card-images" + (p.images.length === 1 ? " single" : "")));
+    }
+
+    // a set of pictures that belong together, such as a carousel: three to a row
+    if (p.set && p.set.images && p.set.images.length) {
+      var set = cardImages(p.set.images, "card-images set");
+      set.setAttribute("role", "group");
+      if (p.set.label) set.setAttribute("aria-label", p.set.label);
+      card.appendChild(set);
     }
 
     // one extra full-size picture, linked by text under the card's picture
@@ -478,7 +490,7 @@
       if (data.volunteering && data.volunteering.length) {
         s.inner.appendChild(h("h3", { class: "more-heading", text: titles.volunteering }));
         s.inner.appendChild(entryList(data.volunteering, function (x) {
-          return { heading: x.role, date: x.dates, meta: [x.org] };
+          return { heading: x.role, date: x.dates, meta: [x.org], text: x.text };
         }));
       }
       return s.el;

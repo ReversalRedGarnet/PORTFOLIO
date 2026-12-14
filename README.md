@@ -71,6 +71,17 @@ To show one picture and keep a second one a click away, give the project a `more
 more: { src: "assets/img/sipastpapers-browse.jpg", alt: "Describe the picture" }
 ```
 
+To show pictures that belong together, such as a carousel, give the project a `set`. Its pictures sit three to a row under the card's other pictures, and each links to its full-size picture. The `label` is read out by screen readers and is not shown. A set's tiles are small, so its thumbnails can be narrower: the Rotaract card uses `-ThumbWidth 400` for its carousel and `-ThumbWidth 600` for its two posters. The script uses one width per run and skips pictures it has already made, so put one batch in `_incoming/`, run it, then add the next batch and run it again.
+
+```js
+set: {
+  label: "Breast cancer myth vs fact carousel, 9 cards",
+  images: [
+    { src: "assets/img/rotaract-breast-cancer-01-cover.jpg", thumb: "assets/img/rotaract-breast-cancer-01-cover-thumb.jpg", width: 400, height: 500, alt: "Describe the picture" }
+  ]
+}
+```
+
 ## Adding a new view
 
 1. In `data.js`, copy one lens and give it a new name (for example `cyber`). Set:
