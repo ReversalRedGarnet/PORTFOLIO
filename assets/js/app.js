@@ -8,13 +8,13 @@
   3. Otherwise the "all" lens.
 
   Page order: header, hero, then the sections the lens lists (lens.sections),
-  then contact, then the footer.
+  then contact, then the footer. A lagoon strip sits in each gap between sections.
 
   The file is in blocks:
     1. setup and helpers        5. footer
     2. theme (light/dark)       6. scroll effects (sticky header, reveal)
     3. header, hero, dot field  7. hidden terminal
-    4. sections
+    4. sections                 8. lagoon strips
 */
 (function () {
   "use strict";
@@ -86,6 +86,7 @@
   */
   var THEME_KEY = "theme";
   var themeButton = null;
+  var lagoon = null; // the lagoon strips (block 8), redrawn in the new colours when the theme changes
 
   function currentTheme() {
     return html.getAttribute("data-theme") === "light" ? "light" : "dark";
@@ -101,6 +102,7 @@
       themeButton.setAttribute("aria-label", label);
       themeButton.setAttribute("title", label);
     }
+    if (lagoon) lagoon.theme();
   }
 
   function toggleTheme() {
@@ -550,6 +552,12 @@
   });
   main.appendChild(builders.contact());
 
+  // A lagoon strip in every gap between sections, the hero's included (block 8 draws them).
+  // Decorative only: hidden from screen readers and never focusable.
+  [].slice.call(main.children, 1).forEach(function (sec) {
+    main.insertBefore(h("div", { class: "wrap lagoon", "aria-hidden": "true" }, h("canvas")), sec);
+  });
+
   frag.appendChild(main);
 
   /* ============ 5. footer ============
@@ -616,6 +624,7 @@
 
   app.textContent = "";
   app.appendChild(frag);
+  lagoon = lagoonStrips([].slice.call(main.querySelectorAll(".lagoon")));
 
   /* ============ 6. scroll effects ============ */
 
@@ -638,7 +647,7 @@
           }
         });
       }, { rootMargin: "0px 0px -8% 0px" });
-      var toReveal = main.querySelectorAll("main > section:not(.hero)");
+      var toReveal = main.querySelectorAll("main > section:not(.hero), main > .lagoon");
       for (var i = 0; i < toReveal.length; i++) observer.observe(toReveal[i]);
       html.classList.add("js-reveal"); // added last, so a failure above never hides anything
     } catch (e) {
@@ -803,4 +812,230 @@
       writeLine("command not found: " + typed.slice(0, 40));
     }
   });
+
+  /* ============ 8. lagoon strips ============
+     A thin band of small gold dots in each gap between sections, drawn on a canvas.
+     Five rows give it depth: the back row is small, faint and close-set, the front row
+     bigger, brighter and further apart. At rest the dots only sway a fraction of a pixel.
+
+     A mouse or trackpad moving over a strip leaves a wake of small ripples. On a phone or
+     with a pen nothing happens until a tap, which drops one stone. Dragging a finger does
+     nothing and the page still scrolls (touch-action: pan-y in style.css). Every ripple
+     starts on the strip's middle line, wherever the pointer is up or down.
+
+     It only runs while a strip is on screen and the tab is visible. With reduced motion the
+     dots are drawn once, still, and nothing reacts. The colour and resting opacity come from
+     style.css (--gold, --lagoon-rest, --lagoon-depth), so each theme can set its own.
+  */
+  function lagoonStrips(els) {
+    var HEIGHT = 48;            // px; must match .lagoon's height in style.css
+    var MID = HEIGHT / 2;       // ripples start on this line
+    var TOP = 9;                // y of the back row; the front row is DEPTH below it
+    var DEPTH = 30;
+    var ROWS = 5;
+    var FADE = 40;              // dots fade out over the first and last 40px
+    var MOUSE = { speed: 38, width: 6, life: 1.8, strength: 0.6 }; // speed px/s, width px, life s
+    var STONE = { speed: 55, width: 9, life: 3, strength: 1 };
+    var MOUSE_EVERY = 60;       // ms between ripples while the mouse moves
+    var MAX_RIPPLES = 70;       // per strip; the oldest goes first
+    var TAP_SLOP = 10;          // a tap moves less than 10px...
+    var TAP_TIME = 500;         // ...and lasts less than 500ms
+    var CAP = 1.4, SOFT = 0.75; // the summed ripples are capped, then softened
+
+    var look = { gold: "#d4a84b", rest: 0.15, depth: 0.24 };
+    var frame = 0;
+    var strips = els.map(function (el) {
+      var canvas = el.querySelector("canvas");
+      return { el: el, canvas: canvas, ctx: canvas.getContext("2d"), w: -1, dpr: 0, rows: [], ripples: [], onScreen: false };
+    });
+    if (!strips.length || !strips[0].ctx) return null;
+
+    function readLook() {
+      var cs = getComputedStyle(html);
+      var rest = parseFloat(cs.getPropertyValue("--lagoon-rest"));
+      var depth = parseFloat(cs.getPropertyValue("--lagoon-depth"));
+      look.gold = cs.getPropertyValue("--gold").trim() || look.gold;
+      if (!isNaN(rest)) look.rest = rest;
+      if (!isNaN(depth)) look.depth = depth;
+    }
+
+    // Size the canvas for the screen's pixel density and lay out the dots. False if nothing changed.
+    function layout(s) {
+      var w = s.el.clientWidth;
+      var dpr = window.devicePixelRatio || 1;
+      if (w === s.w && dpr === s.dpr) return false;
+      s.w = w;
+      s.dpr = dpr;
+      s.canvas.width = Math.round(w * dpr);
+      s.canvas.height = Math.round(HEIGHT * dpr);
+      s.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      s.rows = [];
+      for (var r = 0; r < ROWS; r++) {
+        var f = r / (ROWS - 1);  // 0 is the back row, 1 the front
+        var gap = 5 + f * 4;
+        var count = Math.floor(w / gap) + 1;
+        var start = (w - (count - 1) * gap) / 2;  // centred, so both ends match
+        var y = TOP + Math.pow(f, 1.3) * DEPTH;
+        var row = { index: r, f: f, y: y, radius: 0.7 + f * 0.9, lift: 6 * (0.5 + f * 0.5), dy2: 4 * (y - MID) * (y - MID), xs: [], edge: [] };
+        for (var i = 0; i < count; i++) {
+          var x = start + i * gap;
+          var edge = Math.min(1, x / FADE, (w - x) / FADE);
+          if (edge <= 0) continue;
+          row.xs.push(x);
+          row.edge.push(edge);
+        }
+        s.rows.push(row);
+      }
+      return true;
+    }
+
+    // Draw one frame. t is the time in seconds, or null for still dots (no sway).
+    function draw(s, t) {
+      var ctx = s.ctx;
+      // Each ripple's ring for this frame, worked out once. A dot more than 3 ring widths from
+      // the ring gets under about 1% of its lift, so it is skipped before any sqrt or exp:
+      // first on its x distance alone, then on its squared distance.
+      var rings = s.ripples.map(function (p) {
+        var k = p.kind;
+        var age = Math.max(0, t - p.born);
+        var radius = age * k.speed;
+        var inner = Math.max(0, radius - 3 * k.width);
+        var outer = radius + 3 * k.width;
+        return { x: p.x, radius: radius, outer: outer, inner2: inner * inner, outer2: outer * outer,
+                 spread: 2 * k.width * k.width, power: (1 - age / k.life) * k.strength };
+      });
+      ctx.clearRect(0, 0, s.w, HEIGHT);
+      ctx.fillStyle = look.gold;
+      for (var r = 0; r < s.rows.length; r++) {
+        var row = s.rows[r];
+        var rest = look.rest + row.f * look.depth;
+        for (var i = 0; i < row.xs.length; i++) {
+          var x = row.xs[i];
+          var b = 0;
+          for (var j = 0; j < rings.length; j++) {
+            var g = rings[j];
+            var dx = x - g.x;
+            if (dx > g.outer || dx < -g.outer) continue; // outside the ring's band
+            var d2 = dx * dx + row.dy2;                     // the vertical distance counts double (dy2)
+            if (d2 > g.outer2 || d2 < g.inner2) continue; // not near the ring
+            var off = Math.sqrt(d2) - g.radius;
+            b += Math.exp(-off * off / g.spread) * g.power;
+          }
+          b = Math.min(b, CAP) * SOFT;
+          var y = row.y - b * row.lift;
+          if (t !== null) y += Math.sin(t * 0.9 + x * 0.03 + row.index * 0.7) * 0.4;
+          ctx.globalAlpha = Math.min(1, rest + b * 0.6) * row.edge[i];
+          ctx.beginPath();
+          ctx.arc(x, y, row.radius + b * 0.8, 0, 2 * Math.PI);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function prune(s, t) {
+      s.ripples = s.ripples.filter(function (p) { return t - p.born < p.kind.life; });
+    }
+
+    // Draw a strip now, outside the animation loop (after a resize or a theme change).
+    function paint(s) {
+      if (reduceMotion) { draw(s, null); return; }
+      var t = performance.now() / 1000;
+      prune(s, t);
+      draw(s, t);
+    }
+
+    function resized() {
+      strips.forEach(function (s) { if (layout(s)) paint(s); });
+    }
+
+    readLook();
+    resized();
+    // a strip's width changes with the window (and when a scrollbar appears); a zoom changes the density
+    if ("ResizeObserver" in window) {
+      var sizes = new ResizeObserver(resized);
+      strips.forEach(function (s) { sizes.observe(s.el); });
+    }
+    window.addEventListener("resize", resized);
+
+    var api = { theme: function () { readLook(); strips.forEach(paint); } };
+    if (reduceMotion) return api; // still dots: no animation and nothing reacts
+
+    function tick(now) {
+      frame = 0;
+      if (document.hidden) return;
+      var t = now / 1000, any = false;
+      strips.forEach(function (s) {
+        if (!s.onScreen) return;
+        any = true;
+        prune(s, t);
+        draw(s, t);
+      });
+      if (any) frame = requestAnimationFrame(tick);
+    }
+
+    function wake() {
+      if (frame || document.hidden) return;
+      if (strips.some(function (s) { return s.onScreen; })) frame = requestAnimationFrame(tick);
+    }
+
+    function addRipple(s, clientX, kind) {
+      if (s.ripples.length >= MAX_RIPPLES) s.ripples.shift();
+      s.ripples.push({ x: clientX - s.el.getBoundingClientRect().left, born: performance.now() / 1000, kind: kind });
+      wake();
+    }
+
+    // Each event is judged by its own pointer type, not by the screen size.
+    strips.forEach(function (s) {
+      var tap = null, lastDrop = -Infinity;
+      s.el.addEventListener("pointermove", function (e) {
+        if (e.pointerType === "mouse") {
+          if (e.timeStamp - lastDrop < MOUSE_EVERY) return;
+          lastDrop = e.timeStamp;
+          addRipple(s, e.clientX, MOUSE);
+        } else if (tap && e.pointerId === tap.id && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) >= TAP_SLOP) {
+          tap = null; // a drag, not a tap
+        }
+      }, { passive: true });
+      s.el.addEventListener("pointerdown", function (e) {
+        if (e.pointerType === "touch" || e.pointerType === "pen") tap = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp };
+      }, { passive: true });
+      s.el.addEventListener("pointerup", function (e) {
+        if (tap && e.pointerId === tap.id && e.timeStamp - tap.at < TAP_TIME &&
+            Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < TAP_SLOP) {
+          addRipple(s, e.clientX, STONE);
+        }
+        tap = null;
+      }, { passive: true });
+      // the browser took over (for example to scroll the page): not a tap
+      s.el.addEventListener("pointercancel", function () { tap = null; }, { passive: true });
+    });
+
+    // run only while a strip is on screen and the tab is visible
+    if ("IntersectionObserver" in window) {
+      var seen = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          strips.forEach(function (s) {
+            if (s.el !== entry.target) return;
+            s.onScreen = entry.isIntersecting;
+            if (s.onScreen) paint(s);
+          });
+        });
+        wake();
+      });
+      strips.forEach(function (s) { seen.observe(s.el); });
+    } else {
+      strips.forEach(function (s) { s.onScreen = true; });
+      wake();
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+      } else {
+        wake();
+      }
+    });
+    return api;
+  }
 })();

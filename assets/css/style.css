@@ -81,6 +81,8 @@
   --on-gold: #0d0d0d;      /* text on gold buttons */
   --gold-soft: #362e1f;    /* background of status pills */
   --dot: #77777f;          /* grey dots in the hero dot field */
+  --lagoon-rest: 0.15;     /* lagoon strips: back row's resting opacity... */
+  --lagoon-depth: 0.24;    /* ...plus this much more on the front row */
   --header-bg: rgba(28, 28, 30, 0.72);
   --header-bg-solid: rgba(28, 28, 30, 0.94);
   --lift-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
@@ -106,6 +108,8 @@
   --on-gold: #ffffff;
   --gold-soft: #f3ead3;
   --dot: #b7b3a8;
+  --lagoon-rest: 0.20;     /* a little stronger, so dark gold on light reads as softly as gold on dark */
+  --lagoon-depth: 0.34;
   --header-bg: rgba(247, 246, 242, 0.75);
   --header-bg-solid: rgba(247, 246, 242, 0.95);
   --lift-shadow: 0 14px 30px rgba(17, 17, 17, 0.08);
@@ -243,6 +247,23 @@ section {
 }
 section + section { border-top: 1px solid var(--line); }
 h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
+
+/* Lagoon strips: a band of gold dots in each gap between sections, in place of the line
+   (drawn by lagoonStrips() in app.js). Decorative only. It is 48px tall and reaches 24px into
+   the empty padding of the sections either side, so the gap stays the size it was and the
+   strip never sits over text. It sits above that padding so the pointer reaches it.
+   pan-y: a finger dragged on it still scrolls the page. */
+.lagoon {
+  position: relative;
+  z-index: 1;
+  height: 48px;               /* must match HEIGHT in app.js */
+  margin-block: -24px;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lagoon canvas { display: block; width: 100%; height: 100%; }
 
 /* ---------- Hero ----------
    Phones: one column of text. From 48rem: text on the left, the dot field on the right,
@@ -568,6 +589,9 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
   transform: none;
   transition: opacity 0.7s ease, transform 0.7s ease;
 }
+/* lagoon strips fade in too, without moving */
+.js-reveal main > .lagoon { opacity: 0; }
+.js-reveal main > .lagoon.is-visible { opacity: 1; transition: opacity 0.7s ease; }
 
 /* ---------- Reduced motion: nothing moves, everything is shown ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -575,6 +599,7 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
   .card:hover { transform: none !important; }
   .js-reveal main > section:not(.hero) { opacity: 1; transform: none; }
+  .js-reveal main > .lagoon { opacity: 1; }
 }
 
 /* ---------- Print: show everything, no grain ---------- */
@@ -583,6 +608,9 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
   .site-header { position: static; }
   .js-reveal main > section:not(.hero) { opacity: 1; transform: none; }
   .theme-toggle, .hint, .views .button { display: none; }
+  /* no lagoon strips on paper; the plain line between sections comes back */
+  .lagoon { display: none; }
+  main > .lagoon + section { border-top: 1px solid var(--line); }
   /* stories print open (app.js also opens them before printing) */
   details.story::details-content { content-visibility: visible; display: block; }
   .story .chevron { transform: rotate(90deg); }
