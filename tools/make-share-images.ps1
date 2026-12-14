@@ -1,20 +1,26 @@
 <#
-  Make the favicon and the link preview pictures.
+  Make the favicon PNGs and the link preview pictures.
 
-  Writes:
-    assets/icons/favicon.svg           "AO" in Bricolage Grotesque, traced to a path (from tools/og/icon.html)
+  Reads assets/icons/favicon.svg (the icon: a wave of five dots over four panpipes, written by hand;
+  edit that file to change it) and writes:
     assets/icons/favicon-32.png        32px copy of the SVG, for browsers without SVG favicons
     assets/icons/apple-touch-icon.png  180px square copy, for phone home screens
     assets/og/<view>.jpg               1200x630 link preview for each view (from tools/og/template.html)
 
   It starts a small web server on this computer and a hidden Microsoft Edge window, takes the
   pictures, then closes both. Nothing is installed and nothing is sent anywhere.
-  Existing files are replaced. Run it again after changing the headline, a view's title,
-  the dot field or either template.
+  Existing files are replaced. Run it again after changing favicon.svg, the headline, a view's
+  title, the dot field or either template.
 
     powershell -ExecutionPolicy Bypass -File tools/make-share-images.ps1
+    powershell -ExecutionPolicy Bypass -File tools/make-share-images.ps1 -IconsOnly
+
+  -IconsOnly makes the two PNGs and leaves the link previews alone.
+  Note (untested): the previews were last made before the dot field's rings started to turn.
+  The template stops the dots twinkling but not the rings turning, so a full run may catch the
+  rings partway round and change all five previews. Check them after a full run.
 #>
-param([int]$Port = 8765, [int]$DebugPort = 9555, [int]$Quality = 86)
+param([int]$Port = 8765, [int]$DebugPort = 9555, [int]$Quality = 86, [switch]$IconsOnly)
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -115,22 +121,17 @@ try {
     return $kb
   }
 
-  # 1. favicon.svg: the traced letters
+  # 1. the PNG copies of favicon.svg: 32px with see-through corners, 180px filled to the corners
   Set-Size 400 400
-  Open-Url ($base + "tools/og/icon.html")
-  $svg = Get-Value "window.iconSvg"
-  [IO.File]::WriteAllText((Join-Path $root "assets\icons\favicon.svg"), $svg, (New-Object Text.UTF8Encoding $false))
-  Write-Host ("wrote    assets/icons/favicon.svg ({0:N1} KB)" -f ((Get-Item (Join-Path $root "assets\icons\favicon.svg")).Length / 1KB))
-
-  # 2. the PNG copies: 32px with see-through corners, 180px filled to the corners
   [void](Invoke-Cdp "Emulation.setDefaultBackgroundColorOverride" @{ color = @{ r = 0; g = 0; b = 0; a = 0 } })
   Open-Url ($base + "tools/og/icon.html?show=32")
   [void](Save-Shot (Join-Path $root "assets\icons\favicon-32.png") 32 32 "png")
   Open-Url ($base + "tools/og/icon.html?show=180&square=1")
   [void](Save-Shot (Join-Path $root "assets\icons\apple-touch-icon.png") 180 180 "png")
   [void](Invoke-Cdp "Emulation.setDefaultBackgroundColorOverride" @{})
+  if ($IconsOnly) { Write-Host "skipped  assets/og/*.jpg (-IconsOnly)"; return }
 
-  # 3. link previews: borrow the dot field from the real home page, then one picture per view
+  # 2. link previews: borrow the dot field from the real home page, then one picture per view
   Set-Size 1280 900
   Open-Url $base
   $dots = Get-Value "document.querySelector('.dot-field').outerHTML"
