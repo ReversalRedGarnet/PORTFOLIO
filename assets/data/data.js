@@ -321,6 +321,9 @@ window.PORTFOLIO = {
       name: "UsedLaptopCheck",
       status: "Open source",
       summary: "A read-only Windows PowerShell script that buyers can run on a second-hand laptop in the shop to check its health before they pay.",
+      images: [
+        { src: "assets/img/usedlaptopcheck-report.jpg", thumb: "assets/img/usedlaptopcheck-report-thumb.jpg", width: 800, height: 500, alt: "A sample UsedLaptopCheck report with made-up results for a Lenovo ThinkPad T470. The verdict reads 'OK, use this to haggle': no deal-breakers and four issues that lower the value. Below it are seven items that could not be checked without Administrator, then cards to haggle on, for battery health at 58% and the Windows 11 upgrade." }
+      ],
       builtWith: ["PowerShell"],
       links: [
         { label: "Code", url: "https://github.com/ReversalRedGarnet/UsedLaptopCheck" }
@@ -331,6 +334,9 @@ window.PORTFOLIO = {
       name: "SI Atlas",
       status: "Prototype",
       summary: "A searchable directory and map of schools in Solomon Islands. It is the first step towards open, sourced data on public services, with unknown details left blank rather than guessed.",
+      images: [
+        { src: "assets/img/si-atlas-map.jpg", thumb: "assets/img/si-atlas-map-thumb.jpg", width: 800, height: 500, alt: "SI Atlas's 'Find a school in Solomon Islands' page, with a banner saying it is a prototype and not an MEHRD service. A search box sits above a list of 188 schools, each showing its province, level, who runs it and its sources, beside a map of Solomon Islands with pins for the schools." }
+      ],
       builtWith: ["HTML, CSS and JavaScript", "Leaflet", "OpenStreetMap"],
       links: [
         { label: "Code", url: "https://github.com/ReversalRedGarnet/SI-Atlas" }
@@ -341,6 +347,9 @@ window.PORTFOLIO = {
       name: "Gridkeep",
       status: "Prototype",
       summary: "A floor-plan based tool for inspecting rooms and tracking IT equipment, aimed at schools and small organisations. It runs in the browser with no backend and can be installed as an app.",
+      images: [
+        { src: "assets/img/gridkeep-plan.jpg", thumb: "assets/img/gridkeep-plan-thumb.jpg", width: 800, height: 500, alt: "Gridkeep's floor plan of the Commons room: 21 PCs laid out in rows of five, a staff office with three staff desks and a printer, a study nook, the entrance and two group rooms." }
+      ],
       builtWith: ["JavaScript", "Progressive web app"],
       links: [
         { label: "Code", url: "https://github.com/ReversalRedGarnet/Interface-NEXT" }
@@ -351,6 +360,9 @@ window.PORTFOLIO = {
       name: "SI Hazard Warning",
       status: "In development",
       summary: "A pipeline that reads official cyclone alerts, works out which Solomon Islands provinces are affected, and prepares SMS warnings. It has been tested by replaying Tropical Cyclone Maila (April 2026). SMS sending still uses a test provider.",
+      images: [
+        { src: "assets/img/hazard-warning-replay.jpg", thumb: "assets/img/hazard-warning-replay-thumb.jpg", width: 800, height: 500, alt: "The Tropical Cyclone Maila replay report: a table of the 21 reconstructed warnings, #2 to #22, issued from 5 to 11 April 2026 in Solomon Islands time. Each row shows whether the warning is confirmed, interpolated or illustrative, its category, severity, the provinces named, its lifecycle state and whether it would trigger a send." }
+      ],
       builtWith: ["Node.js", "Turf.js", "Vitest"],
       links: [
         { label: "Code", url: "https://github.com/ReversalRedGarnet/SI-Hazard-Warning" }
