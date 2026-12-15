@@ -48,7 +48,7 @@ All content is in `assets/data/data.js`.
 - **Add pictures to a project:** see "Pictures" below.
 - **Add a "How I built it" write-up:** give the project a `story` list of short paragraphs, for example `story: ["First paragraph.", "Second paragraph."]`. The card shows it under a "How I built it" toggle, below the summary and above the "Built with" tags. Leave `story` out and the toggle does not appear. It opens with a click, or with Enter or Space from the keyboard, and always prints open.
 - **Change what a view shows:** edit that lens: `focus`, `cta`, `mailSubject`, `featured` (project order), `services` (service order) and `sections` (section order).
-- **Rename the Rotaract club:** change `ROTARACT_CLUB_NAME` at the top of `data.js`.
+- **Rename the Rotaract club:** change `ROTARACT_CLUB_NAME` at the top of `data.js`. It is used in the Volunteering entry; the "Rotaract graphics" project card has its own `name`.
 - **Move a repository to another GitHub account:** change its URL in `data.js` and nothing else.
 
 ## Pictures
@@ -63,7 +63,7 @@ images: [
 ]
 ```
 
-One picture fills the card width. Two to four pictures sit two to a row (four make a 2 by 2 grid). Each links to the full-size picture. `width` and `height` are the thumbnail's size; they reserve the space so the page does not jump while pictures load.
+Pictures sit in the same 8:5 box on every card and are cropped to fit it. One picture fills the box (screenshots at 800x500 are exactly 8:5, so nothing is cut off). Two sit side by side, and three or four make a 2 by 2 grid. Each links to the full-size picture. `width` and `height` are the thumbnail's size.
 
 To show one picture and keep a second one a click away, give the project a `more` entry with the second picture's full-size file. The card then shows a small "More screenshots" link under the picture that opens it:
 
@@ -71,7 +71,7 @@ To show one picture and keep a second one a click away, give the project a `more
 more: { src: "assets/img/sipastpapers-browse.jpg", alt: "Describe the picture" }
 ```
 
-To show pictures that belong together, such as a carousel, give the project a `set`. Its pictures sit three to a row under the card's other pictures, and each links to its full-size picture. The `label` is read out by screen readers and is not shown. A set's tiles are small, so its thumbnails can be narrower: the Rotaract card uses `-ThumbWidth 400` for its carousel and `-ThumbWidth 600` for its two posters. The script uses one width per run and skips pictures it has already made, so put one batch in `_incoming/`, run it, then add the next batch and run it again.
+To show pictures that belong together, such as a carousel, give the project a `set`. The card shows a "See more" link next to where "More screenshots" would be; it opens a dialog with the set three to a row, each linking to its full-size picture. Escape, the Close button or a click outside closes it. The `label` names the dialog for screen readers and is not shown. The set is not printed (the card's own pictures are). A set's tiles are small, so its thumbnails can be narrower: the Rotaract card uses `-ThumbWidth 400` for its carousel and `-ThumbWidth 600` for its two posters. The script uses one width per run and skips pictures it has already made, so put one batch in `_incoming/`, run it, then add the next batch and run it again.
 
 ```js
 set: {
@@ -116,6 +116,8 @@ The new view appears in the footer list, and in the terminal's `views` command, 
   | gold on status pill | 6.06 | 4.98 |
 
   If you change a colour, check the new pair still reaches 4.5:1.
+- **Project cards.** One column on phones, two from 40rem (640px), three from 64rem (1024px). Every card is one column wide, a card alone on the last row too. Every card has the same slots in this order: title, status, pictures, picture links, summary, "How I built it", built-with tags, links. Cards side by side line up slot by slot (CSS subgrid): a card without something leaves that slot blank, and a slot no card in the row uses takes no space. Opening "How I built it" makes that slot taller for the whole row, so the tags and links stay level. In a row where any card has "How I built it", every card shows the divider line above it. Which cards share a row depends on the column count, so `watchGrid()` in `app.js` works that out (CSS can't), again whenever the column count changes.
+- **Tide line.** Where a row of cards has empty columns (the last row, when it is not full), a still wave of 53 gold dots fills them: `tideLine()` in `app.js`, centred in the row's height and scaled without stretching. It has no border or background, never moves, and is hidden with one column and when printing. Its dots have a radius of 2.4 in a drawing 760 wide, but are never drawn smaller than 2px in radius on screen, so it stays visible when it spans only one column.
 - **Hidden terminal.** Press `~` (or the backtick key), or the "psst, press ~" line in the footer, to open a small terminal. Type `help` to see its commands. It only knows a fixed list of commands and only ever prints plain text.
 - **Dot field.** The hero's dot field is drawn by `dotField()` in `app.js` from a fixed seed, so it starts the same on every load. Its dots are grouped in four rings that turn slowly around the arc's centre, neighbouring rings in opposite directions (60 to 90 seconds a turn; the speeds are in `style.css`). With a mouse or trackpad, the rings also lean towards the pointer: up to about 7px for the outer ring and 1.5px for the inner one, easing over 1.8 seconds. The dots stay inside the field's own box, which never overlaps the text. The field is hidden on screens narrower than 48rem, where the text fills the width and there is no empty space for it.
 - **Lagoon strips.** Each gap between sections (the one under the hero too) holds a thin band of small gold dots in five rows, drawn by `lagoonStrips()` in `app.js`, in place of a plain line. At rest the dots only sway a little. A mouse or trackpad moving over a strip leaves a small wake; on a phone or with a pen a tap drops one stone, and dragging a finger just scrolls the page. Which one happens depends on the kind of pointer, not the screen size. A strip is 48px tall and reaches into the empty padding either side, so the gaps are the same size as before and it never sits over text. The resting opacity is `--lagoon-rest` plus up to `--lagoon-depth` for the front row, set per theme with the colours in `style.css` (the light theme is a little stronger so it reads as softly). The height is in both `style.css` and `app.js`: change both. Strips are hidden when printing, and the line comes back.

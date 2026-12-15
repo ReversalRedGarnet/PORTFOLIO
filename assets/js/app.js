@@ -12,7 +12,7 @@
 
   The file is in blocks:
     1. setup and helpers        5. footer
-    2. theme (light/dark)       6. scroll effects (sticky header, reveal)
+    2. theme (light/dark)       6. card rows, scroll effects (sticky header, reveal)
     3. header, hero, dot field  7. hidden terminal
     4. sections                 8. lagoon strips
 */
@@ -363,33 +363,74 @@
     return imgs;
   }
 
+  /* A set of pictures that belong together, such as a carousel, opens in a dialog from a
+     "See more" button: three to a row, each linking to its full-size picture. Escape, the
+     Close button or a click outside closes it, and focus goes back to "See more".
+     While it is open the page underneath is held still (style.css, "Carousel dialog").
+     The dialogs go at the end of the page, like the terminal. */
+  var galleries = [];
+  var canShowDialog = typeof document.createElement("dialog").showModal === "function";
+
+  function seeMore(set) {
+    var opener = h("button", { class: "link-button", type: "button" }, "See more",
+      set.label ? h("span", { class: "visually-hidden", text: ": " + set.label }) : null);
+    var closeBtn = h("button", { class: "button ghost small", type: "button", text: "Close" });
+    var dialog = h("dialog", { class: "gallery" },
+      h("div", { class: "gallery-inner" },
+        h("div", { class: "gallery-bar" }, closeBtn),
+        cardImages(set.images, "gallery-images")
+      )
+    );
+    if (set.label) dialog.setAttribute("aria-label", set.label);
+    opener.addEventListener("click", function () { if (!dialog.open) dialog.showModal(); });
+    closeBtn.addEventListener("click", function () { dialog.close(); });
+    dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", function () { opener.focus({ preventScroll: true }); });
+    galleries.push(dialog);
+    return opener;
+  }
+
+  /* A project card. Every card has the same slots in the same order, and cards side by side
+     line up slot by slot (CSS subgrid; the slot rows are set in style.css):
+       1 title  2 status  3 pictures  4 picture links  5 summary  6 "How I built it"
+       7 built-with tags  8 links
+     A card leaves out what it does not have; that slot stays blank. */
   function projectCard(p) {
     var card = h("li", { class: "card" });
     card.appendChild(h("h3", { text: p.name }));
     if (p.status) card.appendChild(h("p", { class: "status", text: p.status }));
 
+    // pictures: one fills the 8:5 box, two sit side by side in it
     if (p.images && p.images.length) {
       card.appendChild(cardImages(p.images, "card-images" + (p.images.length === 1 ? " single" : "")));
     }
 
-    // a set of pictures that belong together, such as a carousel: three to a row
-    if (p.set && p.set.images && p.set.images.length) {
-      var set = cardImages(p.set.images, "card-images set");
-      set.setAttribute("role", "group");
-      if (p.set.label) set.setAttribute("aria-label", p.set.label);
-      card.appendChild(set);
-    }
-
-    // one extra full-size picture, linked by text under the card's picture
+    // picture links: "More screenshots" (one extra picture) and "See more" (a set, in a dialog)
+    var pictureLinks = [];
     if (p.more && p.more.src) {
-      card.appendChild(
-        h("p", { class: "card-more" },
-          h("a", { href: root + p.more.src },
-            "More screenshots",
-            p.more.alt ? h("span", { class: "visually-hidden", text: ": " + p.more.alt }) : null
-          )
+      pictureLinks.push(
+        h("a", { href: root + p.more.src },
+          "More screenshots",
+          p.more.alt ? h("span", { class: "visually-hidden", text: ": " + p.more.alt }) : null
         )
       );
+    }
+    var inlineSet = null;
+    if (p.set && p.set.images && p.set.images.length) {
+      if (canShowDialog) {
+        pictureLinks.push(seeMore(p.set));
+      } else {
+        // no dialogs in this browser: the set shows in the card, three to a row
+        inlineSet = cardImages(p.set.images, "gallery-images");
+        inlineSet.setAttribute("role", "group");
+        if (p.set.label) inlineSet.setAttribute("aria-label", p.set.label);
+      }
+    }
+    if (pictureLinks.length || inlineSet) {
+      var more = h("div", { class: "card-more" });
+      pictureLinks.forEach(function (l) { more.appendChild(l); });
+      if (inlineSet) more.appendChild(inlineSet);
+      card.appendChild(more);
     }
 
     card.appendChild(h("p", { class: "summary", text: p.summary }));
@@ -404,6 +445,9 @@
           storyBody
         )
       );
+    } else {
+      // only the divider line, shown when another card in the same row has a story (see watchGrid)
+      card.appendChild(h("div", { class: "story-line", "aria-hidden": "true" }));
     }
 
     if (p.builtWith && p.builtWith.length) {
@@ -420,13 +464,38 @@
     return card;
   }
 
+  var projectGrids = []; // watched once the page is built (watchGrid, block 6)
+
   function projectGrid(ids) {
     var grid = h("ul", { class: "grid" });
     ids.forEach(function (id) {
       var p = byId(data.projects, id);
       if (p) grid.appendChild(projectCard(p));
     });
+    grid.appendChild(tideLine());
+    projectGrids.push(grid);
     return grid;
+  }
+
+  /* The tide line: a still wave of gold dots that fills the empty columns after a grid's
+     last card. Decorative only (aria-hidden), no animation. watchGrid places and shows it.
+     53 dots across a 760 by 420 box, highest opacity in the middle, fading to nothing at
+     the ends. */
+  var TIDE = { w: 760, h: 420, r: 2.4, minPx: 2 }; // minPx: dots never drawn smaller than this radius on screen
+  function tideLine() {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 " + TIDE.w + " " + TIDE.h);
+    svg.setAttribute("focusable", "false");
+    for (var x = 10; x <= 738; x += 14) {
+      var c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", x);
+      c.setAttribute("cy", (210 + 34 * Math.sin(x / 105)).toFixed(2));
+      c.setAttribute("r", TIDE.r);
+      c.setAttribute("opacity", (0.6 * Math.sin(Math.PI * x / TIDE.w)).toFixed(3));
+      svg.appendChild(c);
+    }
+    return h("li", { class: "tide", "aria-hidden": "true" }, svg);
   }
 
   // A plain one-column list. Each item: date (mono), heading, a line of details,
@@ -621,12 +690,65 @@
   /* ============ 7. hidden terminal (built here, wired up below) ============ */
   var terminal = buildTerminal();
   frag.appendChild(terminal.dialog);
+  galleries.forEach(function (g) { frag.appendChild(g); }); // the "See more" carousels
 
   app.textContent = "";
   app.appendChild(frag);
   lagoon = lagoonStrips([].slice.call(main.querySelectorAll(".lagoon")));
+  projectGrids.forEach(watchGrid);
 
-  /* ============ 6. scroll effects ============ */
+  /* ============ 6. card rows and scroll effects ============ */
+
+  /* Card rows. Cards side by side line up slot by slot in CSS (subgrid), but three things
+     depend on which cards share a row, and CSS cannot see that. This works it out from the
+     grid's column count (1, 2 or 3, set in style.css) and again whenever that changes:
+     - in a row where any card has "How I built it", every card shows its divider line;
+     - the cards in the last row lose their bottom margin, so the grid ends at the cards;
+     - the tide line spans the empty columns after the last card (none with one column).
+     The tide's dots are also kept at least TIDE.minPx in radius on screen as it shrinks. */
+  function watchGrid(grid) {
+    var cards = [].filter.call(grid.children, function (c) { return c.classList.contains("card"); });
+    var tide = grid.querySelector(".tide");
+    var circles = [].slice.call(tide.querySelectorAll("circle"));
+    var cols = 0, radius = "";
+
+    function columnCount() {
+      var t = getComputedStyle(grid).gridTemplateColumns;
+      return t && t !== "none" ? t.split(" ").length : 1;
+    }
+    function sizeTide() {
+      if (!tide.classList.contains("is-shown")) return;
+      var box = tide.getBoundingClientRect();
+      var scale = Math.min(box.width / TIDE.w, box.height / TIDE.h);
+      if (!(scale > 0)) return;
+      var r = Math.max(TIDE.r, TIDE.minPx / scale).toFixed(2);
+      if (r === radius) return;
+      radius = r;
+      circles.forEach(function (c) { c.setAttribute("r", r); });
+    }
+    function arrange() {
+      var now = columnCount();
+      if (now !== cols) {
+        cols = now;
+        var lastRowStart = cards.length - ((cards.length - 1) % cols + 1);
+        for (var i = 0; i < cards.length; i += cols) {
+          var row = cards.slice(i, i + cols);
+          var anyStory = row.some(function (c) { return !!c.querySelector(".story"); });
+          row.forEach(function (c) {
+            c.classList.toggle("story-row", anyStory);
+            c.classList.toggle("last-row", i >= lastRowStart);
+          });
+        }
+        var empty = (cols - cards.length % cols) % cols;
+        tide.classList.toggle("is-shown", empty > 0);
+        tide.style.gridColumn = empty > 0 ? "span " + empty : "";
+      }
+      sizeTide(); // the row's height changes too, for example when a story opens
+    }
+    arrange();
+    if ("ResizeObserver" in window) new ResizeObserver(arrange).observe(grid);
+    else window.addEventListener("resize", arrange);
+  }
 
   // Sticky header: add a blurred background once the page has scrolled.
   function updateHeader() {

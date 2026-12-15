@@ -22,7 +22,7 @@
     work, experience, education, training, advocacy, press, services, about, contact
 */
 
-// The Rotaract club's name, used in volunteering and in the graphics project.
+// The Rotaract club's name, used in volunteering.
 var ROTARACT_CLUB_NAME = "Rotaract Club of Honiara";
 
 window.PORTFOLIO = {
@@ -237,10 +237,12 @@ window.PORTFOLIO = {
                    width and height of the thumb, alt: what the picture shows }
                  Make the files with tools/resize-images.ps1 (see README); it prints these lines.
                  Paths are written from the site root; the script fixes them for the lens folders.
-                 One picture fills the card width; two to four sit two to a row.
-       set       pictures that belong together, such as a carousel, shown three to a row
-                 under the card's pictures: { label: what the set is (read out by screen
-                 readers, not shown), images: [ same shape as images ] }
+                 Pictures sit in an 8:5 box, cropped to fit: one fills it, two sit side
+                 by side, three or four make a 2 x 2 grid.
+       set       pictures that belong together, such as a carousel. The card shows a
+                 "See more" link that opens them in a dialog, three to a row:
+                 { label: what the set is (names the dialog for screen readers, not shown),
+                   images: [ same shape as images ] }
        more      one extra full-size picture, reached by a "More screenshots" link under the
                  card's picture: { src: full-size picture, alt: what it shows }
        story[]   short paragraphs, shown in the card under a "How I built it" toggle.
@@ -270,7 +272,7 @@ window.PORTFOLIO = {
     {
       id: "ripple",
       name: "Ripple",
-      status: "2nd place, Pacific Youth (Interactive), Pacific Dataviz Challenge 2026",
+      status: "2nd place, Pacific Dataviz 2026",
       summary: "An interactive data story comparing six cyclones (2015 to 2024) across Solomon Islands, Vanuatu, Fiji and Tonga, tracing recovery through Pacific Data Hub indicators such as people affected, crops, power and tourism. The Challenge is run by the Pacific Community (SPC).",
       images: [
         { src: "assets/img/ripple-cyclone-pam-map.jpg", thumb: "assets/img/ripple-cyclone-pam-map-thumb.jpg", width: 800, height: 500, alt: "Ripple's 'Follow Cyclone Pam' step: a map of Solomon Islands and Vanuatu marking where Pam passed on 12 March 2015, beside a slider to move the storm and a note on its impact in Solomon Islands." }
@@ -290,7 +292,7 @@ window.PORTFOLIO = {
     },
     {
       id: "rotaract-graphics",
-      name: ROTARACT_CLUB_NAME + " graphics",
+      name: "Rotaract graphics",
       status: "Design work",
       summary: "A club meeting poster, a World Polio Day poster and a nine-card breast cancer myth vs fact carousel, made for the club's social media.",
       builtWith: ["Canva", "SVG", "Fredoka and Nunito fonts"],

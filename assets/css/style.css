@@ -346,34 +346,50 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
 .button.small { padding: 0.45rem 1rem; font-size: 0.9rem; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
-/* ---------- Project cards (cards may sit side by side; one per row on phones) ---------- */
+/* ---------- Project cards ----------
+   1 column on phones, 2 from 40rem, 3 from 64rem. Every card is one column wide, a card alone
+   on the last row too. Cards side by side line up slot by slot: each card spans nine rows of
+   the grid and shares them with its neighbours (subgrid), one row per slot:
+     1 title  2 status  3 pictures  4 picture links  5 summary  6 "How I built it"
+     7 built-with tags  8 links  9 the card's bottom padding
+   A slot no card in the row uses is an empty row: it takes no height. So the space between
+   slots is each slot's own top margin, never a grid gap (a gap would show even around empty
+   rows), and the space between rows of cards is the cards' bottom margin.
+   app.js (watchGrid) works out which cards share a row, for the divider line, the last row's
+   margin and the tide line.
+*/
 .grid {
   display: grid;
-  gap: 1.25rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 1.25rem;
+  row-gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+@media (min-width: 40rem) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  padding: 1.5rem;
+  display: grid;
+  grid-row: span 9;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 1.25rem;
+  padding: 0 1.5rem;              /* top and bottom padding are slot 1's margin and row 9 */
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
+.card.last-row { margin-bottom: 0; }
+.card::after { content: ""; grid-row: 9; height: 1.5rem; }
 .card:hover, .card:focus-within { border-color: var(--gold); }
 @media (hover: hover) {
   .card:hover { transform: translateY(-4px); box-shadow: var(--lift-shadow); }
 }
 .card h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; letter-spacing: -0.01em; }
-.card p { margin: 0; }
 /* status pills: 8px corners, so a pill that wraps to two lines stays a neat box */
 .status {
-  align-self: flex-start;
   padding: 0.3rem 0.7rem;
   border-radius: 8px;
   background: var(--gold-soft);
@@ -392,15 +408,20 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
   font-family: var(--font-mono);
   font-size: 0.75rem;
 }
-.card-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: auto; font-weight: 600; }
+.card-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; font-weight: 600; }
 .card-links a { display: inline-flex; align-items: center; min-height: 44px; }
-/* card pictures: two per row (so four make a 2 x 2 grid), one alone fills the width;
-   a set (such as a carousel) sits three per row underneath */
-.card-images { display: grid; gap: 0.6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.card-images.single { grid-template-columns: 1fr; }
-.card-images.set { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.card-image { display: block; border-radius: var(--radius); }
-.card-image img {
+/* card pictures: the same 8:5 box on every card. One picture fills it; two sit side by side;
+   three or four make a 2 x 2 grid. Pictures are cropped to their cell (object-fit: cover). */
+.card-images {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  aspect-ratio: 8 / 5;
+}
+.card-images.single { grid-template-columns: minmax(0, 1fr); }
+.card-image { display: block; min-height: 0; border-radius: var(--radius); }
+.card-image img, .gallery-images img {
   display: block;
   width: 100%;
   height: auto;
@@ -409,13 +430,30 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
   background: var(--bg);         /* a quiet placeholder while the picture loads */
   transition: border-color 0.2s ease;
 }
+.card-images img { height: 100%; object-fit: cover; }
 .card-image:hover img, .card-image:focus-visible img { border-color: var(--gold); }
-/* "More screenshots": a small text link tucked under the card's picture */
-.card .card-more { margin-top: -0.6rem; font-size: 0.875rem; font-weight: 600; }
-.card-more a { display: inline-flex; align-items: center; min-height: 32px; }
+/* picture links: "More screenshots" and "See more", small text links under the pictures.
+   "See more" opens a dialog, so it is a button that looks like a link. */
+.card-more { display: flex; flex-wrap: wrap; gap: 0 1.25rem; font-size: 0.875rem; font-weight: 600; }
+.card-more a, .link-button { display: inline-flex; align-items: center; min-height: 32px; }
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+.link-button:hover { text-decoration-thickness: 2px; }
 
-/* "How I built it": native <details>; the chevron turns to show open or closed */
-.story { border-top: 1px solid var(--line); }
+/* "How I built it": native <details>; the chevron turns to show open or closed.
+   A card without one shows just the divider (.story-line) when another card in its row has one. */
+.story, .story-line { border-top: 1px solid var(--line); }
+.story-line { display: none; }
+.card.story-row > .story-line { display: block; }
 .story summary {
   display: flex;
   align-items: center;
@@ -433,6 +471,61 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
 .card .story-body { padding-bottom: 0.5rem; max-width: 40rem; }
 .card .story-body p { margin: 0 0 0.75rem; font-size: 0.975rem; }
 .card .story-body p:last-child { margin-bottom: 0; }
+
+/* the slots: one grid row each, in this order; 0.9rem above each, 1.5rem above the title */
+.card > * { grid-column: 1; align-self: start; min-width: 0; margin: 0.9rem 0 0; }
+.card > h3 { grid-row: 1; margin-top: 1.5rem; }
+.card > .status { grid-row: 2; justify-self: start; }
+.card > .card-images { grid-row: 3; }
+.card > .card-more { grid-row: 4; margin-top: 0.3rem; }
+.card > .summary { grid-row: 5; }
+.card > .story, .card > .story-line { grid-row: 6; }
+.card > .built { grid-row: 7; }
+.card > .card-links { grid-row: 8; }
+
+/* The tide line: a still wave of gold dots in the empty columns after the last card
+   (drawn by tideLine() in app.js; watchGrid shows it and sets how many columns it spans).
+   Decorative only: no border, no background, never in the way of the mouse.
+   The picture is scaled to fit without stretching, centred in the row's height. */
+.tide { display: none; position: relative; grid-row: span 9; pointer-events: none; }
+.tide.is-shown { display: block; }
+.tide svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tide circle { fill: var(--gold); }
+
+/* Browsers without subgrid: each card is a plain column, as before, and no tide line */
+@supports not (grid-template-rows: subgrid) {
+  .card { display: flex; flex-direction: column; padding: 1.5rem; }
+  .card::after { display: none; }
+  .card > *, .card > h3 { margin-top: 0.9rem; }
+  .card > :first-child { margin-top: 0; }
+  .card > .card-links { margin-top: auto; padding-top: 0.9rem; }
+  .tide.is-shown { display: none; }
+}
+
+/* ---------- Carousel dialog ("See more" on a card) ----------
+   The nine pictures, three to a row, sized so all of them fit the window's height.
+   While it is open the page underneath cannot scroll, and its scrollbar's space is kept
+   (scrollbar-gutter), so nothing behind the dialog moves. */
+html { scrollbar-gutter: stable; }
+html:has(dialog.gallery[open]) { overflow: hidden; }
+.gallery {
+  width: min(100% - 2rem, 46rem, (100vh - 7rem) * 0.78);
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+.gallery::backdrop { background: var(--backdrop); }
+.gallery-inner { padding: 0.5rem 1rem 1rem; }
+.gallery-bar { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+.gallery-bar .button { min-height: 44px; }
+.gallery-images { display: grid; gap: 0.6rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card-more .gallery-images { flex-basis: 100%; margin-top: 0.3rem; } /* no dialogs: the set in the card */
+
 .more-heading { margin: 3.5rem 0 1.5rem; font-family: var(--font-display); font-weight: 700; font-size: 1.4rem; }
 
 /* ---------- Experience, education, courses, advocacy, press: a plain list, dates in mono ---------- */
@@ -614,6 +707,9 @@ h2 { font-size: clamp(1.9rem, 4.5vw, 2.75rem); margin-bottom: 2rem; }
   /* stories print open (app.js also opens them before printing) */
   details.story::details-content { content-visibility: visible; display: block; }
   .story .chevron { transform: rotate(90deg); }
+  /* cards: the carousel's "See more" means nothing on paper (its two posters still print);
+     the tide line and the stand-in divider lines go, as rows on paper may differ from the screen */
+  .card-more .link-button, .tide.is-shown, .card.story-row > .story-line { display: none; }
 }
 
 noscript .wrap { padding-block: 2rem; }
